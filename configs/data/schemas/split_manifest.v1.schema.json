@@ -1,0 +1,90 @@
+{
+  "$defs": {
+    "Split": {
+      "enum": [
+        "train",
+        "val",
+        "test"
+      ],
+      "title": "Split",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Frozen person-disjoint split. Freeze before any learned processing or model selection.",
+  "properties": {
+    "manifest_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Manifest Version",
+      "type": "integer"
+    },
+    "split_version": {
+      "minLength": 1,
+      "title": "Split Version",
+      "type": "string"
+    },
+    "catalog_version": {
+      "minimum": 1,
+      "title": "Catalog Version",
+      "type": "integer"
+    },
+    "seed": {
+      "title": "Seed",
+      "type": "integer"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "participants": {
+      "additionalProperties": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/Split"
+      },
+      "title": "Participants",
+      "type": "object"
+    },
+    "held_out_pairs": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Held Out Pairs",
+      "type": "array"
+    },
+    "frozen": {
+      "default": false,
+      "title": "Frozen",
+      "type": "boolean"
+    },
+    "content_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Content Sha256"
+    }
+  },
+  "required": [
+    "split_version",
+    "catalog_version",
+    "seed",
+    "created_at",
+    "participants",
+    "held_out_pairs"
+  ],
+  "title": "SplitManifest",
+  "type": "object"
+}

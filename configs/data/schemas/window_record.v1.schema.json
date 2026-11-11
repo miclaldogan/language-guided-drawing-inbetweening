@@ -1,0 +1,226 @@
+{
+  "$defs": {
+    "MotionPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "source": {
+          "$ref": "#/$defs/PlanSource"
+        },
+        "events": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/PlanEvent"
+          },
+          "maxItems": 3,
+          "title": "Events",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "title": "MotionPlan",
+      "type": "object"
+    },
+    "PlanEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "order": {
+          "description": "1-based position in the sequence.",
+          "maximum": 3,
+          "minimum": 1,
+          "title": "Order",
+          "type": "integer"
+        },
+        "action": {
+          "description": "Action id from the controlled vocabulary.",
+          "minLength": 1,
+          "title": "Action",
+          "type": "string"
+        },
+        "region": {
+          "$ref": "#/$defs/Region"
+        },
+        "span": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Start and end of the event as fractions of the clip, 0 <= start < end <= 1.",
+          "title": "Span"
+        }
+      },
+      "required": [
+        "order",
+        "action",
+        "region"
+      ],
+      "title": "PlanEvent",
+      "type": "object"
+    },
+    "PlanSource": {
+      "enum": [
+        "scenario",
+        "measured",
+        "llm",
+        "user",
+        "control"
+      ],
+      "title": "PlanSource",
+      "type": "string"
+    },
+    "QualityFlag": {
+      "enum": [
+        "face_not_detected",
+        "hand_out_of_frame",
+        "motion_blur",
+        "framing",
+        "lighting",
+        "endpoint_unstable",
+        "order_mismatch",
+        "event_too_short",
+        "simultaneous_events",
+        "wrong_action",
+        "mirrored",
+        "bystander",
+        "lineart_flicker",
+        "near_duplicate",
+        "other"
+      ],
+      "title": "QualityFlag",
+      "type": "string"
+    },
+    "Region": {
+      "description": "Body regions; a plan may contain at most one event per region.",
+      "enum": [
+        "gaze",
+        "head",
+        "expression",
+        "eyelids",
+        "right_arm",
+        "torso"
+      ],
+      "title": "Region",
+      "type": "string"
+    },
+    "Split": {
+      "enum": [
+        "train",
+        "val",
+        "test"
+      ],
+      "title": "Split",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One 16-frame training/evaluation sample cut from a clip repetition.",
+  "properties": {
+    "manifest_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Manifest Version",
+      "type": "integer"
+    },
+    "window_id": {
+      "minLength": 1,
+      "title": "Window Id",
+      "type": "string"
+    },
+    "clip_id": {
+      "pattern": "^PT\\d{2}_PR\\d{2}-[AB]_T\\d$",
+      "title": "Clip Id",
+      "type": "string"
+    },
+    "rep": {
+      "maximum": 9,
+      "minimum": 1,
+      "title": "Rep",
+      "type": "integer"
+    },
+    "source_timestamps_s": {
+      "items": {
+        "type": "number"
+      },
+      "maxItems": 16,
+      "minItems": 16,
+      "title": "Source Timestamps S",
+      "type": "array"
+    },
+    "real_frames_dir": {
+      "title": "Real Frames Dir",
+      "type": "string"
+    },
+    "line_frames_dir": {
+      "title": "Line Frames Dir",
+      "type": "string"
+    },
+    "plan": {
+      "$ref": "#/$defs/MotionPlan"
+    },
+    "order_matches_scenario": {
+      "title": "Order Matches Scenario",
+      "type": "boolean"
+    },
+    "split": {
+      "$ref": "#/$defs/Split"
+    },
+    "extract_version": {
+      "title": "Extract Version",
+      "type": "string"
+    },
+    "lineart_version": {
+      "title": "Lineart Version",
+      "type": "string"
+    },
+    "events_version": {
+      "title": "Events Version",
+      "type": "string"
+    },
+    "quality_flags": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/QualityFlag"
+      },
+      "title": "Quality Flags",
+      "type": "array"
+    }
+  },
+  "required": [
+    "window_id",
+    "clip_id",
+    "rep",
+    "source_timestamps_s",
+    "real_frames_dir",
+    "line_frames_dir",
+    "plan",
+    "order_matches_scenario",
+    "split",
+    "extract_version",
+    "lineart_version",
+    "events_version"
+  ],
+  "title": "WindowRecord",
+  "type": "object"
+}

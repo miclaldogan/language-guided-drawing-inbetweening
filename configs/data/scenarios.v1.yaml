@@ -1,0 +1,337 @@
+# Cue scenario catalog, version 1 (proposal; awaiting supervisor approval as a scope change:
+# 10 participants x 20 scenarios x 3 takes instead of 8 x 40 x 2).
+#
+# Design rules
+# - Scenarios come in pairs. Both scenarios of a pair start from the same neutral pose and end in
+#   the same held pose; only the ORDER of the events differs. Without such pairs a model can
+#   learn the endpoints but never the order.
+# - Every event is a one-way transition in a single body region (see plan/vocabulary.py), slow
+#   enough to last at least three effective frames (one metronome beat = 0.8 s).
+# - Left/right always mean the participant's own left/right.
+# - Held-out pairs never appear in training, validation or model selection. Every action they use
+#   is trained in other pairs, so they test new ORDERS/COMBINATIONS of known actions.
+#
+# The rendered, human-readable version is docs/dataset/SCENARIO_CATALOG.md
+# (regenerate with: python scripts/data/export_schemas.py).
+
+version: 1
+
+design:
+  participants: 10
+  participants_by_sex: {female: 5, male: 5}
+  takes_per_scenario: 3
+  reps_per_take: 2
+  # Person-disjoint split, each group balanced by sex.
+  split_participants: {train: 6, val: 2, test: 2}
+  held_out_pairs: [PR06, PR08]
+
+recording:
+  camera: "Rear camera of a phone or a camera on a tripod, landscape, mirroring off, locked exposure and focus."
+  resolution: [1920, 1080]
+  fps: 30
+  clip_seconds: 10
+  tempo_bpm: 75 # one beat = 0.8 s; one event per beat
+  framing_en: >-
+    Medium shot from the top of the head to just below the table edge, camera at eye height about
+    1.2 m away, with free space on both sides of the shoulders so a raised or pointing hand stays
+    in frame. The face must fill at least a third of the frame height.
+  framing_tr: >-
+    Başın üstünden masa kenarının biraz altına kadar orta plan; kamera göz hizasında, yaklaşık
+    1,2 m uzakta. Kalkan ya da işaret eden el kadrajda kalsın diye omuzların iki yanında boşluk
+    bırakılır. Yüz, kadraj yüksekliğinin en az üçte birini kaplamalıdır.
+  targets:
+    - id: L1
+      en: "Sticker on the wall about 30 degrees to the participant's left, at eye height."
+      tr: "Katılımcının solunda, yaklaşık 30 derece açıda, göz hizasında duvar etiketi."
+    - id: L2
+      en: "Sticker about 50 degrees to the participant's left, at eye height (head on L1 plus eyes 20 degrees further)."
+      tr: "Katılımcının solunda, yaklaşık 50 derece açıda, göz hizasında etiket (baş L1'de, gözler 20 derece daha solda)."
+    - id: R1
+      en: "Sticker on the wall about 30 degrees to the participant's right, at eye height."
+      tr: "Katılımcının sağında, yaklaşık 30 derece açıda, göz hizasında duvar etiketi."
+    - id: U1
+      en: "Sticker above the camera, about 20 degrees above eye level."
+      tr: "Kameranın üstünde, göz hizasından yaklaşık 20 derece yukarıda etiket."
+  rep_timeline_tr: >-
+    Metronom 75 BPM. Klip boyunca senaryo iki kez yapılır: 1 vuruş nötr bekle, her adım için
+    1 vuruş, bitiş pozunda 1 vuruş dur, 2 vuruşta nötr poza dön; ardından ikinci tekrar.
+    Adımlar arasında bekleme yapılmaz, ama bir adım bitmeden sonraki başlamaz.
+  rep_timeline_en: >-
+    Metronome at 75 BPM. The scenario is performed twice per clip: hold neutral for 1 beat, one
+    beat per step, hold the end pose for 1 beat, return to neutral over 2 beats, then repeat.
+    No pauses between steps, but a step must finish before the next one starts.
+
+processing:
+  sample_fps: 15
+  frame_step: 3 # 16 frames x 3 / 15 FPS = 3.2 s window, effective 5 FPS
+  window_frames: 16
+  width: 512
+  height: 320
+  min_event_frames: 3
+
+neutral_pose:
+  en: >-
+    Sitting upright on a chair without armrests, forearms resting on the table with relaxed hands
+    visible, relaxed face, looking into the camera lens.
+  tr: >-
+    Kolçaksız sandalyede dik otur; ön kolların masada, ellerin rahat ve görünür. Yüzün nötr,
+    kameranın merceğine bak. Her tekrar bu pozdan başlar ve bu poza döner.
+
+pairs:
+  - id: PR01
+    title: {en: Eye lead, tr: Göz önden gider}
+    story_en: >-
+      Animators let the eyes lead to show a character noticing something; turning the head first
+      reads as a planned, deliberate look.
+    held_out: false
+    end_state:
+      en: Head turned to L1, eyes shifted further left so the gaze rests on L2.
+      tr: Baş L1'e dönük, gözler daha sola kaymış, bakış L2'de.
+    variants:
+      - id: PR01-A
+        order: [gaze_left, head_turn_left]
+        instruction_en: Glance to the left with just your eyes, then turn your head to the left so your gaze carries even further.
+        paraphrases_en:
+          - The eyes lead to the left and the head follows after them.
+          - First shift the eyes left, then turn the head left as well.
+        direction_tr: >-
+          1) Başın sabit, yalnızca gözlerinle sola kay (L1'e doğru). 2) Gözlerin yüzüne göre o
+          açıda kalsın, başını L1'e çevir; bakışın L2'ye varır.
+      - id: PR01-B
+        order: [head_turn_left, gaze_left]
+        instruction_en: Turn your head to the left first, and only then slide your eyes further to the left.
+        paraphrases_en:
+          - The head turns left while the eyes stay centred, then the eyes move left at the end.
+          - Head first to the left, eyes follow last.
+        direction_tr: >-
+          1) Gözlerin yüzüne göre ortada kalsın, başını L1'e çevir. 2) Baş durunca yalnızca
+          gözlerini L2'ye kaydır.
+
+  - id: PR02
+    title: {en: Recognition, tr: Tanıma}
+    story_en: >-
+      Turning and then smiling is recognising someone; smiling first and then turning is sharing a
+      joy that was already there.
+    held_out: false
+    end_state:
+      en: Head turned to R1, smiling.
+      tr: Baş R1'e dönük, gülümsüyor.
+    variants:
+      - id: PR02-A
+        order: [head_turn_right, smile]
+        instruction_en: Turn your head to the right, and once you face that way, break into a smile.
+        paraphrases_en:
+          - Look over to the right, then smile as if you recognise someone.
+          - First turn the head right, then smile.
+        direction_tr: "1) Nötr yüzle başını R1'e çevir. 2) Baş durunca gülümse."
+      - id: PR02-B
+        order: [smile, head_turn_right]
+        instruction_en: Start smiling first, then turn your head to the right while keeping the smile.
+        paraphrases_en:
+          - Smile, and with the smile still on, turn the head to the right.
+          - The smile comes first and the head turn to the right comes after.
+        direction_tr: "1) Kameraya bakarken gülümse. 2) Gülümsemeyi bozmadan başını R1'e çevir."
+
+  - id: PR03
+    title: {en: Greeting, tr: Selamlama}
+    story_en: >-
+      A smile that grows into a raised hand is a warm hello; a hand raised before the smile is a
+      more formal or hesitant greeting.
+    held_out: false
+    end_state:
+      en: Smiling, right hand raised beside the right shoulder with the palm toward the camera.
+      tr: Gülümsüyor; sağ el sağ omzun yanında, avuç kameraya dönük.
+    variants:
+      - id: PR03-A
+        order: [smile, right_hand_raise]
+        instruction_en: Smile first, then raise your right hand beside your shoulder in a greeting.
+        paraphrases_en:
+          - Break into a smile and afterwards lift the right hand to say hello.
+          - First the smile, then the right hand goes up.
+        direction_tr: "1) Kameraya gülümse. 2) Sağ elini omzunun yanına kaldır, avucun kameraya baksın; el sallama."
+      - id: PR03-B
+        order: [right_hand_raise, smile]
+        instruction_en: Raise your right hand beside your shoulder first, and only smile once the hand is up.
+        paraphrases_en:
+          - Lift the right hand in a greeting, then let a smile follow.
+          - Hand up first, smile second.
+        direction_tr: "1) Nötr yüzle sağ elini omzunun yanına kaldır, avucun kameraya baksın. 2) El durunca gülümse."
+
+  - id: PR04
+    title: {en: Startle, tr: Irkilme}
+    story_en: >-
+      Face first and hand second is a sudden startle; hand first and face second is a realisation
+      that dawns slowly.
+    held_out: false
+    end_state:
+      en: Surprised face (brows up, mouth open), right palm on the chest.
+      tr: Şaşkın yüz (kaşlar kalkık, ağız açık), sağ avuç göğüste.
+    variants:
+      - id: PR04-A
+        order: [surprise, right_hand_to_chest]
+        instruction_en: Look surprised first, with raised brows and an open mouth, then bring your right hand to your chest.
+        paraphrases_en:
+          - React with surprise, and after that press the right hand to the chest.
+          - Surprise on the face first, then the hand moves to the chest.
+        direction_tr: "1) Kaşlarını kaldır, gözlerini aç, ağzını aç: şaşır. 2) Yüz böyle kalsın, sağ avucunu göğsünün ortasına koy."
+      - id: PR04-B
+        order: [right_hand_to_chest, surprise]
+        instruction_en: Bring your right hand to your chest first, then let the surprise show on your face.
+        paraphrases_en:
+          - Put the right hand on the chest, and only then raise the brows and open the mouth in surprise.
+          - Hand to chest first, surprised face second.
+        direction_tr: "1) Nötr yüzle sağ avucunu göğsünün ortasına koy. 2) El dururken şaşır: kaşlar kalkık, ağız açık."
+
+  - id: PR05
+    title: {en: Into the sun, tr: Güneşe dönme}
+    story_en: >-
+      Lifting the face and then closing the eyes is turning toward the sun; closing the eyes first
+      and then lifting the chin is a long sigh of relief.
+    held_out: false
+    end_state:
+      en: Chin raised toward U1, eyes closed.
+      tr: Çene U1'e doğru kalkık, gözler kapalı.
+    variants:
+      - id: PR05-A
+        order: [head_tilt_up, eyes_close]
+        instruction_en: Tilt your head up slowly, then close your eyes as if feeling the sun.
+        paraphrases_en:
+          - Raise the chin first and close the eyes afterwards.
+          - Head tilts up, then the eyes close.
+        direction_tr: "1) Gözlerin açık, başını U1'e doğru kaldır. 2) Baş durunca gözlerini yavaşça kapat."
+      - id: PR05-B
+        order: [eyes_close, head_tilt_up]
+        instruction_en: Close your eyes first, then slowly tilt your head up.
+        paraphrases_en:
+          - With the eyes already closed, lift the chin.
+          - Eyes close first, and the head tilts up after.
+        direction_tr: "1) Kameraya bakarken gözlerini yavaşça kapat. 2) Gözlerin kapalı, başını U1'e doğru kaldır."
+
+  - id: PR06
+    title: {en: Asking to speak, tr: Söz isteme}
+    story_en: >-
+      Looking toward the speaker before raising a hand is waiting for a turn; raising the hand first
+      and then looking is asking for attention.
+    held_out: true
+    end_state:
+      en: Head turned to L1, right hand raised beside the right shoulder.
+      tr: Baş L1'e dönük, sağ el sağ omzun yanında kalkık.
+    variants:
+      - id: PR06-A
+        order: [head_turn_left, right_hand_raise]
+        instruction_en: Turn your head to the left, then raise your right hand as if asking to speak.
+        paraphrases_en:
+          - Look to the left first and then put the right hand up.
+          - Head turns left, then the right hand rises.
+        direction_tr: "1) Başını L1'e çevir. 2) Baş durunca sağ elini omzunun yanına kaldır, avucun öne baksın."
+      - id: PR06-B
+        order: [right_hand_raise, head_turn_left]
+        instruction_en: Raise your right hand first, then turn your head to the left.
+        paraphrases_en:
+          - Put the right hand up, and after it is up, look to the left.
+          - Right hand up first, head turn to the left second.
+        direction_tr: "1) Kameraya bakarken sağ elini omzunun yanına kaldır. 2) El dururken başını L1'e çevir."
+
+  - id: PR07
+    title: {en: Pointing, tr: Gösterme}
+    story_en: >-
+      Looking and then pointing is discovering something and showing it; pointing and then looking
+      is directing someone else's attention and checking it.
+    held_out: false
+    end_state:
+      en: Head turned to R1, right arm extended toward R1 with the index finger pointing.
+      tr: Baş R1'e dönük, sağ kol R1'e uzanmış, işaret parmağı gösteriyor.
+    variants:
+      - id: PR07-A
+        order: [head_turn_right, right_hand_point_right]
+        instruction_en: Turn your head to the right first, then point your right arm in the same direction.
+        paraphrases_en:
+          - Look to the right, and once you see it, point at it with the right hand.
+          - Head turns right, then the right arm points right.
+        direction_tr: "1) Başını R1'e çevir. 2) Baş durunca sağ kolunu R1'e uzat, işaret parmağınla göster."
+      - id: PR07-B
+        order: [right_hand_point_right, head_turn_right]
+        instruction_en: Point to the right with your right arm first, then turn your head to look where you are pointing.
+        paraphrases_en:
+          - The right arm points right before the head turns to follow it.
+          - Point first, look second.
+        direction_tr: "1) Kameraya bakarken sağ kolunu R1'e uzat, işaret parmağınla göster. 2) Kol dururken başını R1'e çevir."
+
+  - id: PR08
+    title: {en: "Glance, turn, smile", tr: "Bak, dön, gülümse"}
+    story_en: >-
+      The three-step version of the eye lead from the project proposal: the order of eyes, head and
+      smile changes whether the character discovers something pleasant or turns while already happy.
+    held_out: true
+    end_state:
+      en: Head turned to L1, gaze on L2, smiling.
+      tr: Baş L1'e dönük, bakış L2'de, gülümsüyor.
+    variants:
+      - id: PR08-A
+        order: [gaze_left, head_turn_left, smile]
+        instruction_en: First move the eyes to the left, then slowly turn the head, and begin smiling near the end of the motion.
+        paraphrases_en:
+          - Eyes go left, the head follows to the left, and a smile appears last.
+          - Glance left, turn the head left, then smile.
+        direction_tr: >-
+          1) Başın sabit, yalnızca gözlerinle sola kay. 2) Gözler o açıda kalsın, başını L1'e
+          çevir; bakışın L2'ye varır. 3) Gülümse.
+      - id: PR08-B
+        order: [smile, head_turn_left, gaze_left]
+        instruction_en: Start with a smile, then turn your head to the left, and finally slide your eyes further left.
+        paraphrases_en:
+          - Smile first, turn the head left next, and let the eyes move left at the very end.
+          - The smile leads, the head turn to the left follows, and the eyes move last.
+        direction_tr: >-
+          1) Kameraya gülümse. 2) Gözlerin yüzüne göre ortada, başını L1'e çevir. 3) Baş
+          durunca yalnızca gözlerini L2'ye kaydır.
+
+  - id: PR09
+    title: {en: A sudden noise, tr: Ani ses}
+    story_en: >-
+      Turning first is hearing a noise and then being frightened by what is there; startling first
+      is being frightened and then looking for the cause.
+    held_out: false
+    end_state:
+      en: Head turned to R1, surprised face, right palm on the chest.
+      tr: Baş R1'e dönük, şaşkın yüz, sağ avuç göğüste.
+    variants:
+      - id: PR09-A
+        order: [head_turn_right, surprise, right_hand_to_chest]
+        instruction_en: Turn your head to the right, react with surprise, and then bring your right hand to your chest.
+        paraphrases_en:
+          - Look right as if you heard a noise, look surprised, and finally press the right hand to the chest.
+          - Head right, then a surprised face, then hand to chest.
+        direction_tr: "1) Nötr yüzle başını R1'e çevir. 2) Şaşır: kaşlar kalkık, ağız açık. 3) Sağ avucunu göğsüne koy."
+      - id: PR09-B
+        order: [surprise, right_hand_to_chest, head_turn_right]
+        instruction_en: Look surprised first, bring your right hand to your chest, and only then turn your head to the right.
+        paraphrases_en:
+          - Surprise comes first, then the hand to the chest, and the head turns right last.
+          - Startle, hand to chest, then look to the right.
+        direction_tr: "1) Kameraya bakarken şaşır. 2) Sağ avucunu göğsüne koy. 3) Başını R1'e çevir."
+
+  - id: PR10
+    title: {en: Close look, tr: Yakından bakma}
+    story_en: >-
+      Leaning in and then frowning is finding something puzzling up close; frowning first and then
+      leaning in is moving closer to check a doubt.
+    held_out: false
+    end_state:
+      en: Torso leaned toward the camera, brows furrowed.
+      tr: Gövde kameraya doğru eğik, kaşlar çatık.
+    variants:
+      - id: PR10-A
+        order: [lean_forward, brow_furrow]
+        instruction_en: Lean forward toward the camera first, then furrow your brows as you focus.
+        paraphrases_en:
+          - Move in closer, and once you are close, frown in concentration.
+          - Lean in first, then furrow the brows.
+        direction_tr: "1) Ön kolların masada, gövdeni kameraya doğru yaklaşık 15 cm eğ. 2) Eğikken kaşlarını çat."
+      - id: PR10-B
+        order: [brow_furrow, lean_forward]
+        instruction_en: Furrow your brows first, then lean forward toward the camera.
+        paraphrases_en:
+          - Frown in concentration, and then lean in to take a closer look.
+          - Brows come down first, the lean forward follows.
+        direction_tr: "1) Kameraya bakarken kaşlarını çat. 2) Kaşlar çatık, gövdeni kameraya doğru yaklaşık 15 cm eğ."

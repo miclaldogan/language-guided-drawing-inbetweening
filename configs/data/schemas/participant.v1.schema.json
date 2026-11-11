@@ -1,0 +1,52 @@
+{
+  "$defs": {
+    "Sex": {
+      "enum": [
+        "female",
+        "male"
+      ],
+      "title": "Sex",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Restricted registry row; sex is kept only for balanced splitting and bias reporting.",
+  "properties": {
+    "participant_id": {
+      "pattern": "^PT\\d{2}$",
+      "title": "Participant Id",
+      "type": "string"
+    },
+    "sex": {
+      "$ref": "#/$defs/Sex"
+    },
+    "consent_ref": {
+      "description": "Opaque pointer to the consent record.",
+      "minLength": 1,
+      "title": "Consent Ref",
+      "type": "string"
+    },
+    "consent_scope": {
+      "description": "Uses the participant agreed to, e.g. training, publication.",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Consent Scope",
+      "type": "array"
+    },
+    "withdrawn": {
+      "default": false,
+      "title": "Withdrawn",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "participant_id",
+    "sex",
+    "consent_ref",
+    "consent_scope"
+  ],
+  "title": "Participant",
+  "type": "object"
+}

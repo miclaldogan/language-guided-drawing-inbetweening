@@ -1,0 +1,105 @@
+{
+  "$defs": {
+    "PlanEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "order": {
+          "description": "1-based position in the sequence.",
+          "maximum": 3,
+          "minimum": 1,
+          "title": "Order",
+          "type": "integer"
+        },
+        "action": {
+          "description": "Action id from the controlled vocabulary.",
+          "minLength": 1,
+          "title": "Action",
+          "type": "string"
+        },
+        "region": {
+          "$ref": "#/$defs/Region"
+        },
+        "span": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Start and end of the event as fractions of the clip, 0 <= start < end <= 1.",
+          "title": "Span"
+        }
+      },
+      "required": [
+        "order",
+        "action",
+        "region"
+      ],
+      "title": "PlanEvent",
+      "type": "object"
+    },
+    "PlanSource": {
+      "enum": [
+        "scenario",
+        "measured",
+        "llm",
+        "user",
+        "control"
+      ],
+      "title": "PlanSource",
+      "type": "string"
+    },
+    "Region": {
+      "description": "Body regions; a plan may contain at most one event per region.",
+      "enum": [
+        "gaze",
+        "head",
+        "expression",
+        "eyelids",
+        "right_arm",
+        "torso"
+      ],
+      "title": "Region",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source": {
+      "$ref": "#/$defs/PlanSource"
+    },
+    "events": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/PlanEvent"
+      },
+      "maxItems": 3,
+      "title": "Events",
+      "type": "array"
+    }
+  },
+  "required": [
+    "source"
+  ],
+  "title": "MotionPlan",
+  "type": "object"
+}

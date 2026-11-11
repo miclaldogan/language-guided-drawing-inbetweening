@@ -1,0 +1,386 @@
+{
+  "$defs": {
+    "Design": {
+      "additionalProperties": false,
+      "properties": {
+        "participants": {
+          "minimum": 1,
+          "title": "Participants",
+          "type": "integer"
+        },
+        "participants_by_sex": {
+          "$ref": "#/$defs/SexCounts"
+        },
+        "takes_per_scenario": {
+          "minimum": 1,
+          "title": "Takes Per Scenario",
+          "type": "integer"
+        },
+        "reps_per_take": {
+          "minimum": 1,
+          "title": "Reps Per Take",
+          "type": "integer"
+        },
+        "split_participants": {
+          "$ref": "#/$defs/SplitCounts"
+        },
+        "held_out_pairs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Held Out Pairs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "participants",
+        "participants_by_sex",
+        "takes_per_scenario",
+        "reps_per_take",
+        "split_participants",
+        "held_out_pairs"
+      ],
+      "title": "Design",
+      "type": "object"
+    },
+    "Pair": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^PR\\d{2}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "story_en": {
+          "title": "Story En",
+          "type": "string"
+        },
+        "held_out": {
+          "title": "Held Out",
+          "type": "boolean"
+        },
+        "end_state": {
+          "$ref": "#/$defs/Text"
+        },
+        "variants": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/Variant"
+            },
+            {
+              "$ref": "#/$defs/Variant"
+            }
+          ],
+          "title": "Variants",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "story_en",
+        "held_out",
+        "end_state",
+        "variants"
+      ],
+      "title": "Pair",
+      "type": "object"
+    },
+    "Processing": {
+      "additionalProperties": false,
+      "properties": {
+        "sample_fps": {
+          "exclusiveMinimum": 0,
+          "title": "Sample Fps",
+          "type": "integer"
+        },
+        "frame_step": {
+          "exclusiveMinimum": 0,
+          "title": "Frame Step",
+          "type": "integer"
+        },
+        "window_frames": {
+          "title": "Window Frames",
+          "type": "integer"
+        },
+        "width": {
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "title": "Height",
+          "type": "integer"
+        },
+        "min_event_frames": {
+          "title": "Min Event Frames",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "sample_fps",
+        "frame_step",
+        "window_frames",
+        "width",
+        "height",
+        "min_event_frames"
+      ],
+      "title": "Processing",
+      "type": "object"
+    },
+    "Recording": {
+      "additionalProperties": false,
+      "properties": {
+        "camera": {
+          "title": "Camera",
+          "type": "string"
+        },
+        "resolution": {
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "title": "Resolution",
+          "type": "array"
+        },
+        "fps": {
+          "exclusiveMinimum": 0,
+          "title": "Fps",
+          "type": "integer"
+        },
+        "clip_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Clip Seconds",
+          "type": "number"
+        },
+        "tempo_bpm": {
+          "exclusiveMinimum": 0,
+          "title": "Tempo Bpm",
+          "type": "integer"
+        },
+        "framing_en": {
+          "title": "Framing En",
+          "type": "string"
+        },
+        "framing_tr": {
+          "title": "Framing Tr",
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "$ref": "#/$defs/Target"
+          },
+          "title": "Targets",
+          "type": "array"
+        },
+        "rep_timeline_tr": {
+          "title": "Rep Timeline Tr",
+          "type": "string"
+        },
+        "rep_timeline_en": {
+          "title": "Rep Timeline En",
+          "type": "string"
+        }
+      },
+      "required": [
+        "camera",
+        "resolution",
+        "fps",
+        "clip_seconds",
+        "tempo_bpm",
+        "framing_en",
+        "framing_tr",
+        "targets",
+        "rep_timeline_tr",
+        "rep_timeline_en"
+      ],
+      "title": "Recording",
+      "type": "object"
+    },
+    "SexCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "female": {
+          "minimum": 0,
+          "title": "Female",
+          "type": "integer"
+        },
+        "male": {
+          "minimum": 0,
+          "title": "Male",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "female",
+        "male"
+      ],
+      "title": "SexCounts",
+      "type": "object"
+    },
+    "SplitCounts": {
+      "additionalProperties": false,
+      "properties": {
+        "train": {
+          "minimum": 1,
+          "title": "Train",
+          "type": "integer"
+        },
+        "val": {
+          "minimum": 1,
+          "title": "Val",
+          "type": "integer"
+        },
+        "test": {
+          "minimum": 1,
+          "title": "Test",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "train",
+        "val",
+        "test"
+      ],
+      "title": "SplitCounts",
+      "type": "object"
+    },
+    "Target": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "en": {
+          "title": "En",
+          "type": "string"
+        },
+        "tr": {
+          "title": "Tr",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "en",
+        "tr"
+      ],
+      "title": "Target",
+      "type": "object"
+    },
+    "Text": {
+      "additionalProperties": false,
+      "properties": {
+        "en": {
+          "minLength": 1,
+          "title": "En",
+          "type": "string"
+        },
+        "tr": {
+          "minLength": 1,
+          "title": "Tr",
+          "type": "string"
+        }
+      },
+      "required": [
+        "en",
+        "tr"
+      ],
+      "title": "Text",
+      "type": "object"
+    },
+    "Variant": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^PR\\d{2}-[AB]$",
+          "title": "Id",
+          "type": "string"
+        },
+        "order": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "title": "Order",
+          "type": "array"
+        },
+        "instruction_en": {
+          "minLength": 1,
+          "title": "Instruction En",
+          "type": "string"
+        },
+        "paraphrases_en": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "title": "Paraphrases En",
+          "type": "array"
+        },
+        "direction_tr": {
+          "minLength": 1,
+          "title": "Direction Tr",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "order",
+        "instruction_en",
+        "paraphrases_en",
+        "direction_tr"
+      ],
+      "title": "Variant",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "design": {
+      "$ref": "#/$defs/Design"
+    },
+    "recording": {
+      "$ref": "#/$defs/Recording"
+    },
+    "processing": {
+      "$ref": "#/$defs/Processing"
+    },
+    "neutral_pose": {
+      "$ref": "#/$defs/Text"
+    },
+    "pairs": {
+      "items": {
+        "$ref": "#/$defs/Pair"
+      },
+      "title": "Pairs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "design",
+    "recording",
+    "processing",
+    "neutral_pose",
+    "pairs"
+  ],
+  "title": "Catalog",
+  "type": "object"
+}

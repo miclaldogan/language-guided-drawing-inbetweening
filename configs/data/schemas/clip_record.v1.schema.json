@@ -1,0 +1,187 @@
+{
+  "$defs": {
+    "QualityFlag": {
+      "enum": [
+        "face_not_detected",
+        "hand_out_of_frame",
+        "motion_blur",
+        "framing",
+        "lighting",
+        "endpoint_unstable",
+        "order_mismatch",
+        "event_too_short",
+        "simultaneous_events",
+        "wrong_action",
+        "mirrored",
+        "bystander",
+        "lineart_flicker",
+        "near_duplicate",
+        "other"
+      ],
+      "title": "QualityFlag",
+      "type": "string"
+    },
+    "ReviewStatus": {
+      "enum": [
+        "pending",
+        "accepted",
+        "rejected"
+      ],
+      "title": "ReviewStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One recorded video (one participant, one scenario, one take).",
+  "properties": {
+    "manifest_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Manifest Version",
+      "type": "integer"
+    },
+    "clip_id": {
+      "pattern": "^PT\\d{2}_PR\\d{2}-[AB]_T\\d$",
+      "title": "Clip Id",
+      "type": "string"
+    },
+    "participant_id": {
+      "pattern": "^PT\\d{2}$",
+      "title": "Participant Id",
+      "type": "string"
+    },
+    "scenario_id": {
+      "pattern": "^PR\\d{2}-[AB]$",
+      "title": "Scenario Id",
+      "type": "string"
+    },
+    "take": {
+      "maximum": 9,
+      "minimum": 1,
+      "title": "Take",
+      "type": "integer"
+    },
+    "catalog_version": {
+      "minimum": 1,
+      "title": "Catalog Version",
+      "type": "integer"
+    },
+    "recorded_on": {
+      "format": "date",
+      "title": "Recorded On",
+      "type": "string"
+    },
+    "session_id": {
+      "minLength": 1,
+      "title": "Session Id",
+      "type": "string"
+    },
+    "device": {
+      "description": "Generic device label, no serial numbers.",
+      "minLength": 1,
+      "title": "Device",
+      "type": "string"
+    },
+    "source_path": {
+      "description": "Path relative to DATA_ROOT/raw.",
+      "minLength": 1,
+      "title": "Source Path",
+      "type": "string"
+    },
+    "sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Sha256",
+      "type": "string"
+    },
+    "width": {
+      "exclusiveMinimum": 0,
+      "title": "Width",
+      "type": "integer"
+    },
+    "height": {
+      "exclusiveMinimum": 0,
+      "title": "Height",
+      "type": "integer"
+    },
+    "fps_nominal": {
+      "exclusiveMinimum": 0,
+      "title": "Fps Nominal",
+      "type": "number"
+    },
+    "variable_frame_rate": {
+      "title": "Variable Frame Rate",
+      "type": "boolean"
+    },
+    "duration_s": {
+      "exclusiveMinimum": 0,
+      "title": "Duration S",
+      "type": "number"
+    },
+    "rotation_deg": {
+      "default": 0,
+      "enum": [
+        0,
+        90,
+        180,
+        270
+      ],
+      "title": "Rotation Deg",
+      "type": "integer"
+    },
+    "status": {
+      "$ref": "#/$defs/ReviewStatus",
+      "default": "pending"
+    },
+    "quality_flags": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/QualityFlag"
+      },
+      "title": "Quality Flags",
+      "type": "array"
+    },
+    "rejection_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rejection Reason"
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Notes"
+    }
+  },
+  "required": [
+    "clip_id",
+    "participant_id",
+    "scenario_id",
+    "take",
+    "catalog_version",
+    "recorded_on",
+    "session_id",
+    "device",
+    "source_path",
+    "sha256",
+    "width",
+    "height",
+    "fps_nominal",
+    "variable_frame_rate",
+    "duration_s"
+  ],
+  "title": "ClipRecord",
+  "type": "object"
+}
