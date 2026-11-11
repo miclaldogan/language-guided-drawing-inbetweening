@@ -1,2 +1,5 @@
-# Runtime dependencies are intentionally empty until needed.
-# Package metadata and development tooling are defined in ../pyproject.toml.
+# Runtime dependencies are declared in ../pyproject.toml ([project].dependencies):
+#   pydantic  - motion plan, scenario catalog and dataset manifest schemas
+#   PyYAML    - scenario catalog (configs/data/scenarios.v1.yaml)
+# Heavier data-pipeline dependencies (video decoding, landmarks, optical flow) are added
+# when each pipeline stage is implemented.
