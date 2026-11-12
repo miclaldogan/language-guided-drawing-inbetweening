@@ -1,0 +1,44 @@
+# Data pipeline parameters, version 1.
+#
+# Every value below is a starting point chosen on synthetic clips. None has been tuned on real
+# recordings; revisit all of them on the S0 pilot before the split is frozen. Changing a stage's
+# parameters requires bumping that stage's version so that old outputs are not mixed with new.
+version: 1
+
+extract:
+  version: extract-v1
+  # Centre crop to the model aspect ratio, then scale. 0.5 keeps the crop centred.
+  crop_anchor_x: 0.5
+  crop_anchor_y: 0.5
+  image_format: png
+
+lineart:
+  version: xdog-v1
+  sigma: 0.8          # edge scale in pixels at the model resolution
+  k: 1.6              # ratio of the two Gaussian scales
+  sharpen: 20.0       # p in the XDoG paper: strength of the difference term
+  epsilon: 0.01       # threshold; higher keeps fewer lines
+  phi: 10.0           # steepness of the soft threshold
+  denoise_sigma: 0.6  # light blur before edge detection, removes sensor noise
+  temporal:
+    flow: farneback   # farneback | raft (raft needs the "flow" extra and a GPU to be practical)
+    blend: 0.5        # weight of the motion-compensated previous frame where the flow is reliable
+    max_warp_error: 0.08  # photometric error (0..1) above which the previous frame is ignored
+
+events:
+  version: events-v1
+  smooth_frames: 3    # moving-average width at the sampled frame rate
+  low: 0.10           # normalised level at which an event is taken to start (10 %)
+  high: 0.90          # normalised level at which the end state is taken to be reached (90 %)
+  neutral_percentile: 5
+  end_percentile: 95
+  min_hold_s: 0.6     # the end pose must be held this long after the last event (protocol: 0.8 s)
+  min_lead_s: 0.2     # all regions must be neutral this long before the first event
+
+windows:
+  # A window is `window_frames` frames taken every `frame_step`-th sampled frame (see the catalog).
+  min_margin_frames: 1   # effective frames of neutral pose / held pose kept at each end
+
+dedup:
+  hash_size: 8
+  max_distance: 4     # Hamming distance at or below which two frames count as near-duplicates
