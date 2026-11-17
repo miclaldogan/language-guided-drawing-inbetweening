@@ -47,5 +47,5 @@ pythonpath = ["tests"]
 addopts = "-ra --import-mode=importlib"
 
 [tool.ruff.lint.isort]
-known-first-party = ["language_guided_drawing_inbetweening"]
-known-local-folder = ["pipeline_helpers", "_common"]
+known-first-party = ["language_guided_drawing_inbetweening", "cue_api"]
+known-local-folder = ["helpers", "pipeline_helpers", "_common"]

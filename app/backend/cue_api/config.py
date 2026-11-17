@@ -1,0 +1,55 @@
+"""Runtime settings, read from ``CUE_*`` environment variables (and an optional ``.env``)."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_MIGRATIONS_DIR = (
+    REPO_ROOT / "docs" / "architecture" / "database-and-diagrams-v2" / "database" / "migrations"
+)
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="CUE_", env_file=".env", extra="ignore")
+
+    # Connection string of the least-privileged API login (member of the ``cue_api`` role).
+    database_url: str = "postgresql://cue_api_login@127.0.0.1:5432/cue"
+    db_pool_min: int = Field(default=1, ge=1)
+    db_pool_max: int = Field(default=8, ge=1)
+
+    media_root: Path = Path("./media")
+    api_prefix: str = "/api"
+
+    # Session cookie (NFR-01). ``cookie_secure`` must stay on outside local development.
+    cookie_name: str = "cue_session"
+    cookie_secure: bool = True
+    cookie_samesite: str = "lax"
+    session_ttl_hours: int = Field(default=168, ge=1)
+    session_touch_seconds: int = Field(default=60, ge=1)
+
+    # Browser origins allowed to send state-changing requests (CSRF defence in depth).
+    allowed_origins: tuple[str, ...] = ("http://localhost:5173",)
+
+    password_min_length: int = Field(default=8, ge=8)
+    password_max_length: int = Field(default=128, le=1024)
+
+    # Upload limits. Provisional values pending decision D-19 (R1); change them here only.
+    upload_max_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
+    upload_min_side: int = Field(default=256, gt=0)
+    upload_max_side: int = Field(default=4096, gt=0)
+
+    # Per-user cap on queued + running jobs. 0 disables the cap (default until D-07 is decided).
+    max_active_jobs_per_user: int = Field(default=0, ge=0)
+
+    command_max_length: int = Field(default=1000, ge=1, le=1000)
+    jobs_page_size_max: int = Field(default=50, ge=1)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
