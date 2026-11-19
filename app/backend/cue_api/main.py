@@ -17,7 +17,7 @@ from .config import Settings, get_settings
 from .db import create_pool
 from .errors import install_error_handlers
 from .media import LocalMediaStore, MediaStore
-from .routers import auth, health
+from .routers import assets, auth, health, jobs, plans
 from .schemas import ErrorResponse
 
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
@@ -82,7 +82,7 @@ def create_app(settings: Settings | None = None, store: MediaStore | None = None
                 )
         return await call_next(request)
 
-    for module in (auth, health):
+    for module in (auth, assets, plans, jobs, health):
         app.include_router(module.router, prefix=prefix, responses=_ERRORS)
     return app
 
