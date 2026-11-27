@@ -1,57 +1,100 @@
-# Dataset card — draft / not collected
+# Dataset card
+
+Status: **designed, not collected.** Sections marked *planned* describe the approved-pending
+design in the [scenario catalog](SCENARIO_CATALOG.md) and the tested
+[pipeline](PIPELINE.md). Sections marked *observed* are empty until recordings exist; no
+number in this card is a measured dataset statistic.
 
 ## Motivation
 
-TODO: Refine the goal of paired human-motion and drawing sequences for language-guided drawing animation inbetweening.
+Two keyframe drawings do not determine the motion between them: a character can move the
+eyes and then turn the head, or turn first. No public dataset was found (in a limited search)
+that pairs real motion, its drawing-domain counterpart and a description of the **order** of
+events. This dataset is built so that order is the only thing that differs between paired
+samples.
 
-## Collection
+## Composition (planned)
 
-TODO: Record dates, equipment, locations, capture procedure, quality checks, and approved operators. Long-term target: approximately 1,000 motion sequences, around 10 seconds each, sampled around 15 FPS, and up to 150,000 temporally aligned real-drawing frame pairs. These are targets, not observed dataset statistics or independent frame samples. Actual counts: TODO — not collected by this repository.
+| Item | Value |
+| --- | --- |
+| Participants | 10 adults, 5 female and 5 male |
+| Scenarios | 20, forming 10 order pairs: same start pose, same end pose, different event order |
+| Takes | 3 per participant and scenario, each containing the scenario twice |
+| Clips | 600 (lower bound 400) |
+| Samples | up to 1,200 windows of 16 frames (3 s at 5 FPS), 512x320 |
+| Per sample | 16 photographs, 16 line drawings, a measured motion plan, the scenario's English instruction and paraphrases |
+| Actions | 12, in six body regions: gaze, head, expression, eyelids, right arm, torso |
 
-## Subjects
+A window's 16 frames are one sample, not 16. The unit of statistical analysis is the order
+pair; windows, frames and clips of one person are not independent.
 
-TODO: Document participant recruitment, count, eligibility, pseudonymous IDs, and relevant representation with appropriate consent. Store identity mappings separately under restricted access.
+Scope change: the submitted proposal planned 8 participants x 40 scenarios x 2 takes. The
+catalog reduces scenarios and adds participants and takes so that every order pair is seen
+from more people. This needs the supervisor's approval.
 
-## Motion categories
+## Collection (planned)
 
-TODO: Document counts and annotation definitions for head orientation, gaze, facial expressions, hands, upper/full body, and combined multi-stage actions.
+See the [capture protocol](CAPTURE_PROTOCOL.md): seated medium shot, 1080p at 30 FPS,
+metronome at 75 BPM, one event per beat, pseudonymous file names. Collected in three stages
+(S0 about 60 clips, S1 about 220, S2 600).
 
-## Preprocessing
+*Observed:* dates, devices, locations and actual counts: none yet.
 
-TODO: Record extraction/sampling, timestamp mapping, resizing/cropping, dropped-frame policy, and tool versions.
+## Participants
 
-## Stylization
+Recruitment, eligibility and the consent text are in the [consent form draft](CONSENT_FORM_TR.md),
+which is not yet approved. Sex is recorded only to balance the split and to report results by
+group. No age, name or contact detail enters any manifest.
 
-TODO: Select and document the conversion method, model/license if applicable, temporal consistency checks, failure exclusions, and transformation version. Drawing conversion must not be assumed to anonymize participants.
+*Observed:* none yet.
 
-## Train/validation/test split
+## Preprocessing (planned, implemented)
 
-TODO: Agree group-aware ratios, seed, versioned manifests, and person/video/session grouping. Keep source videos and all derivatives together, preferably hold out people, audit duplicates, and freeze the held-out test set before model selection. No split has been produced.
+Timestamp-based sampling at 15 FPS, centre crop to 8:5, area scaling to 512x320
+(`extract-v1`). Variable-frame-rate sources are resampled onto an even grid. Each output
+records the source file hash and the stage version.
 
-## Licensing
+## Stylization (planned, implemented)
 
-TODO: Establish custom-data terms; review each external source in [DATA_SOURCES.md](DATA_SOURCES.md). Record allowed use, redistribution, derivative, attribution, and model-training conditions separately from source-code licensing. No blanket license assigned.
+XDoG edge filter followed by optical-flow-guided temporal blending (`xdog-v1`). It is a
+classical filter with no trained component, so it cannot carry information from held-out
+people into the processing chain. It does not anonymise. Parameters are untuned on real
+footage. A small set of genuinely hand-drawn keyframes will be used for a separate evaluation,
+because filtered photographs do not fully represent hand drawing.
 
-## Privacy
+## Labels (planned, implemented)
 
-TODO: Define access, encrypted storage where applicable, retention, deletion, identity mapping, and approved sharing. Keep recordings and identifying metadata out of Git.
+The scenario gives the intended order. The measured plan gives what was actually performed:
+per event, the interval in which its signal rises from 10 % to 90 %, as fractions of the
+window. Signals come from MediaPipe face blendshapes, head transform and pose landmarks. A
+repetition whose measured order contradicts its scenario is dropped, not relabelled.
 
-## Consent
+*Observed:* agreement with two human annotators (target Cohen's kappa 0.7): not yet measured.
 
-TODO: Obtain institution-approved informed consent before recording, covering real/drawing derivatives, model training, evaluation, presentations, and any distinct redistribution permission. Define withdrawal procedures and explain practical limits honestly.
+## Split (planned, implemented)
+
+Person-disjoint: 6 train, 2 validation, 2 test participants, each group balanced by sex,
+drawn from a seed and frozen with a content hash before processing. Pairs PR06 and PR08 are
+held out: only their clips from test participants are used, as test samples of unseen orders
+of known actions. Near-duplicate endpoint drawings across groups are checked with a
+perceptual hash. Test results are not used for architecture or threshold choices.
 
 ## Known limitations
 
-TODO: Record pilot findings, controlled-background limits, occlusion, stylization artifacts, ambiguous motion, and sampling limitations. No empirical limitations study completed.
+- Two test participants: results cannot be generalised across people, and no between-person
+  confidence interval will be reported.
+- One camera angle, seated upper body, plain background, slow deliberate motion on a beat.
+- Low resolution and frame rate; events shorter than about 0.4 s are excluded by design.
+- Filtered photographs stand in for drawings.
+- Small, local, single-institution sample; no claim about representation of any population.
 
-## Bias
+## Access, retention, licence
 
-TODO: Review participant and motion representation, clothing/background diversity, annotation subjectivity, and performance differences across supported groups and motion categories.
+Not public. Recordings and derivatives stay in local controlled storage and are deleted on
+the date stated in the consent form or on withdrawal. No licence is assigned; nothing may be
+redistributed. Third-party sources are reviewed in [DATA_SOURCES.md](DATA_SOURCES.md).
 
-## Intended use
+## Out-of-scope uses
 
-TODO: Confirm consent-compatible course research, baseline comparisons, and an evaluated drawing-animation prototype. Commercial use is undecided and requires compatible permissions.
-
-## Prohibited / discouraged use
-
-TODO: Finalize enforceable terms with the institution and participants. Proposed restrictions include unauthorized identification/surveillance, deceptive impersonation, non-consensual depictions, redistribution without permission, and uses beyond consent or third-party terms. These proposals are not a finalized legal policy.
+Identification or surveillance of the participants, impersonation, any depiction they did
+not agree to, redistribution, and any use beyond the scopes ticked on their consent form.

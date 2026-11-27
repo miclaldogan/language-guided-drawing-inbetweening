@@ -1,47 +1,92 @@
-# Dataset capture protocol — initial draft
+# Dataset capture protocol
 
-This protocol must be reviewed before recording and will evolve after pilot experiments. No recording or participant consent is claimed to exist.
+Status: **draft, not yet approved and not yet used.** No recording and no participant consent
+exists. The design (who, what, how many) is the [scenario catalog](SCENARIO_CATALOG.md); it
+changes the submitted proposal from 8 x 40 x 2 to 10 x 20 x 3 and needs the supervisor's
+approval. This document describes how a session is run so that its files pass through the
+[data pipeline](PIPELINE.md) unchanged.
 
-## Suggested settings
+## Before any recording
 
-- Clip length: **7–10 seconds** per controlled motion sequence.
-- Source recording: **1080p / 30 FPS**.
-- Potential training sampling: **12–15 FPS**, preserving source timestamp correspondence.
-- Stable camera; use a tripod or fixed mount.
-- Consistent lighting and simple initial backgrounds.
-- Full body visible when necessary, including sit/stand transitions.
-- Hands visible throughout relevant gestures; face sufficiently visible for expression/gaze tasks.
-- Minimal motion blur; check focus, exposure, framing, and occlusion before each take.
+1. The supervisor approves the scenario catalog and this protocol.
+2. The consent form ([Turkish draft](CONSENT_FORM_TR.md)) is approved for use.
+3. Each participant reads and signs the form. Signed forms, names and contact details are kept
+   in separately controlled storage, never in this repository or under `data/`.
+4. The participant receives a pseudonymous id `PT01` ... `PT10`. The only link between a
+   person and an id is the consent record.
+5. The participant is added to `data/raw/participants.jsonl` (id, sex, consent reference,
+   consent scope). The split is drawn and frozen from this file before any clip is processed.
 
-Record actual dimensions, frame rate/timebase (including variable-frame-rate behavior), duration, device, and session details. Do not assume timestamps can always be recovered from nominal FPS alone.
+## Set-up
 
-## Before capture
+| Item | Value |
+| --- | --- |
+| Camera | Phone rear camera or camera on a tripod, landscape, **mirroring off**, exposure and focus locked |
+| Recording | 1920x1080, 30 FPS, about 10 s per clip |
+| Framing | Top of the head to just below the table edge, camera at eye height about 1.2 m away, free space beside both shoulders; face at least a third of the frame height |
+| Background and light | Plain wall, even frontal light, no window behind the participant, no other people or name tags in view |
+| Neutral pose | Sitting upright, forearms on the table, hands visible, relaxed face, looking into the lens |
+| Targets | Stickers L1, L2, R1, U1 placed as in the catalog |
+| Tempo | Metronome at 75 BPM (one beat = 0.8 s), audible to the participant |
 
-Approve consent and usage/retention terms; obtain participant agreement; assign pseudonymous person/session/clip IDs. Keep names, contact information, and consent records outside Git in controlled storage. Avoid bystanders and unintended background identifiers. Confirm participant comfort and allow stopping any action.
+The model frame is 8:5 and is cut from the centre of the 16:9 recording, so about 5 % of the
+picture is lost on each side. Keep raised and pointing hands inside the central 90 %.
 
-## Motion groups
+## One clip
 
-- Neutral → smile.
-- Neutral → surprised.
-- Look left → look right.
-- Head forward → head left.
-- Hand down → hand raised.
-- Idle → wave.
-- Sit → stand.
-- Turn → smile.
-- Look → turn → gesture.
-- Expression + hand + body combinations.
+One clip is one participant, one scenario, one take. The scenario is performed **twice**:
 
-Use paired prompts with similar endpoints but different stage order or timing where feasible. Include clear brief start/end holds within the clip duration. Repeat takes with recorded variations; do not treat repeats as independent split candidates. Describe observer-relative versus subject-relative left/right consistently in annotations.
+1 beat neutral · 1 beat per event, in the scripted order · 1 beat holding the end pose ·
+2 beats back to neutral · repeat.
 
-## Per-take record and quality review
+- Each event fills its whole beat. Events faster than about half a beat cannot be shown at
+  the model's 5 FPS and will be rejected.
+- One event finishes before the next begins; there is no pause between them.
+- Left and right are always the participant's own.
+- The operator reads the Turkish direction from the catalog, lets the participant rehearse
+  once, then records three takes.
 
-Record clip ID, person/session ID, motion category, planned instruction, observed action sequence, timing notes, camera settings, quality flags, consent-policy reference, and approved access scope. Check framing, hand/face visibility, focus, endpoint clarity, blur, background privacy, and whether the performance matches the instruction. Mark exclusions and reasons rather than silently changing labels.
+Reject and re-record on the spot when the participant performs the other order of the pair,
+loses a hand out of frame, laughs or speaks, looks at the operator, or the end pose is not
+held for a full beat.
 
-## Pilot exit review
+## Files
 
-TODO: Agree pilot size and participant count. Test extraction and one-to-one real/drawing pairing; inspect stylization flicker and identity/hand/face drift; review annotation agreement and stage timing. Confirm enough independent people/videos for meaningful grouped splits. Resolve quality failures and revise this protocol before scaling.
+```text
+data/raw/
+├── participants.jsonl
+└── 2026-11-14-A/                  one folder per session
+    ├── session.yaml               session_id, recorded_on, device
+    ├── PT03_PR01-A_T1.mp4         participant _ scenario _ take
+    ├── PT03_PR01-A_T2.mp4
+    └── ...
+```
 
-## Storage and splitting
+Copy files off the camera unchanged; do not re-encode, trim or rotate them. `device` is a
+generic label such as `phone-rear-1080p`, never a serial number or an owner's name.
 
-Preserve restricted originals under local `data/raw/`; derivatives inherit source IDs and split membership. Freeze a person/video-level held-out set, audit repeated takes and near-duplicates, and avoid fitting learned processing on validation/test data. Use [data storage guidance](../../data/README.md) and the [dataset card](DATASET_CARD.md).
+## Review
+
+After `ingest_clips.py` every clip is `pending`. The operator watches each clip once and sets
+`status` to `accepted` or `rejected` (with `rejection_reason` and quality flags) in
+`processed/manifests/clips.jsonl`. Only accepted clips are processed further. The automatic
+stages then check order, event length, simultaneity and the held end pose again and report
+every repetition they drop.
+
+## Stages of collection
+
+| Stage | Clips | Purpose |
+| --- | --- | --- |
+| S0 | about 60 (2 participants, all 20 scenarios, 1 to 2 takes) | Validate this protocol, the landmark signals and the pipeline thresholds |
+| S1 | about 220, including both test participants completely | Pilot statistics; test set is final from here on |
+| S2 | 600 in total (lower bound 400) | Training set |
+
+The S0 participants need not belong to the final ten; if they do, their S0 clips count toward
+their totals only when the protocol did not change afterwards.
+
+## Withdrawal
+
+A participant may withdraw at any time. Their registry row is marked `withdrawn`, their files
+under `data/` are deleted, and every derived frame, drawing, window and manifest entry is
+removed. If they belonged to the frozen split, the split must be redrawn and all models
+trained on their data are reported as such.
