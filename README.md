@@ -1,6 +1,6 @@
 # Language-Guided Drawing Animation Inbetweening
 
-A university AI engineering design project exploring language-controlled motion between drawing keyframes. **Status: research and repository foundation; no dataset, model, or experimental results are delivered yet.**
+A university AI engineering design project exploring language-controlled motion between drawing keyframes. **Status: the data pipeline and the web API are built and tested on synthetic data; no recordings, trained model or experimental results exist yet.**
 
 ## Overview
 
@@ -63,26 +63,28 @@ This is a conceptual pipeline. Source-video/person split assignments should be e
 
 The planned custom dataset consists of controlled short human-motion recordings and temporally consistent drawing-style conversions. Each real frame will correspond to a drawing frame at the same source timestamp.
 
-**Long-term targets, not completed statistics:**
+**Planned design, not collected statistics** (see the [scenario catalog](docs/dataset/SCENARIO_CATALOG.md)):
 
-- Approximately 1,000 controlled motion clips.
-- Around 10 seconds per clip.
-- Around 15 sampled frames per second.
-- Approximately 1,000 motion sequences and up to 150,000 temporally aligned real-drawing frame pairs.
+- 10 participants, 20 scenarios in 10 order pairs, 3 takes each: 600 clips of about 10 seconds.
+- Both scenarios of a pair share their start and end pose and differ only in the order of events.
+- Up to 1,200 samples of 16 frames (3 s at 5 FPS, 512x320), each with photographs, line drawings and a measured motion plan.
 
-The frame-pair target does not represent 150,000 independent motion samples. Adjacent frames are highly correlated. Train/validation/test splitting should happen at the video/person level, keeping each video, its derived frames, and preferably all recordings of a person in one split. A small pilot comes first; the full dataset target may extend beyond the course schedule. External datasets may supplement recordings only after individual license and usage review.
+The 16 frames of a sample are highly correlated and count as one sample. The split is by person (6 train, 2 validation, 2 test), frozen before any processing, and two order pairs are held out entirely. The [data pipeline](docs/dataset/PIPELINE.md) from recordings to samples is implemented and tested on synthetic clips. Recording starts once the catalog, the [capture protocol](docs/dataset/CAPTURE_PROTOCOL.md) and the [consent form](docs/dataset/CONSENT_FORM_TR.md) are approved.
 
-See the [dataset card](docs/dataset/DATASET_CARD.md), [capture protocol](docs/dataset/CAPTURE_PROTOCOL.md), and [source register](docs/dataset/DATA_SOURCES.md).
+See the [dataset card](docs/dataset/DATASET_CARD.md) and [source register](docs/dataset/DATA_SOURCES.md).
 
 ## Motion Coverage
 
-- Head orientation.
-- Gaze direction.
-- Facial expression changes.
-- Hand gestures.
-- Upper-body motion.
-- Full-body motion.
-- Combined multi-stage actions.
+Twelve one-way actions in six body regions, combined into two- and three-event sequences:
+
+- Gaze: eyes left.
+- Head: turn left, turn right, tilt up.
+- Expression: smile, surprise, brow furrow.
+- Eyelids: eyes close.
+- Right arm: raise, to chest, point right.
+- Torso: lean forward.
+
+Full-body motion is out of scope for the course version.
 
 ## Model Direction
 
@@ -119,6 +121,7 @@ Committed capabilities: account creation and login, a personal library (list, st
 | Database schema, migrations, data dictionary, indexes | [`docs/architecture/database-and-diagrams-v2/database/`](docs/architecture/database-and-diagrams-v2/database/) |
 | UML, ER, sequence, state, deployment and AI-pipeline diagrams (English and Turkish) | [`docs/architecture/database-and-diagrams-v2/diagrams/`](docs/architecture/database-and-diagrams-v2/diagrams/) |
 | Week 2 delivery (technology stack table, checklist) | [`docs/architecture/database-and-diagrams-v2/week-02/`](docs/architecture/database-and-diagrams-v2/week-02/) |
+| API (FastAPI): accounts, uploads, jobs, results; tests and OpenAPI document | [`app/backend/`](app/backend/), [`docs/api/openapi.json`](docs/api/openapi.json) |
 
 ## Mockups and diagrams
 
@@ -181,9 +184,11 @@ Research and data:
 - [x] Project definition
 - [x] Initial literature review (project-provided status; bibliography to be recorded)
 - [x] Dataset strategy
-- [ ] Dataset capture protocol
-- [ ] Pilot dataset
-- [ ] Stylization pipeline
+- [x] Scenario catalog, motion plan schema and dataset manifest schemas
+- [x] Data pipeline: ingestion, frames, line art, event timing, windows, split, audit (tested on synthetic clips)
+- [ ] Capture protocol and consent form approved (drafts written)
+- [ ] Pilot dataset (S0)
+- [ ] Pipeline thresholds and landmark signals validated on real recordings
 - [ ] Baseline model
 - [ ] Language conditioning experiments
 - [ ] Full model integration
@@ -196,13 +201,13 @@ Product (Cue web studio):
 - [x] Engineering diagrams: use case, architecture, three activity flows, AI pipeline, job state machine, ER, seven sequence diagrams, deployment
 - [x] Week 2 technology stack table
 - [ ] Clickable Figma prototype (six screens)
-- [ ] Backend skeleton (database, authentication, endpoints, Swagger)
-- [ ] Frontend, GPU worker, plan interpreter, end-to-end MVP
+- [x] Backend skeleton: migrations, authentication, uploads, job endpoints, Swagger (48 tests against PostgreSQL 18)
+- [ ] Frontend connected to the API, GPU worker, plan interpreter, end-to-end MVP
 - [ ] Web prototype
 - [ ] Deployment (Docker Compose, HTTPS, logging)
 - [ ] Final evaluation
 
-The capture protocol included here is a draft awaiting pilot validation. The literature-review status follows the supplied project brief and is not a claim that this repository contains a verified literature review.
+The capture protocol and consent form included here are drafts awaiting approval and pilot validation. The literature-review status follows the supplied project brief and is not a claim that this repository contains a verified literature review.
 
 ## Repository Structure
 
@@ -236,27 +241,25 @@ The capture protocol included here is a draft awaiting pilot validation. The lit
 └── .github/                      # CI and issue templates
 ```
 
-The requested source responsibilities live under a project-specific Python namespace inside `src/`, avoiding generic top-level imports such as `data` or `models`. Empty future implementation directories have placeholders, not fabricated implementations.
+The requested source responsibilities live under a project-specific Python namespace inside `src/`, avoiding generic top-level imports such as `data` or `models`. Directories whose work has not started (`models/`, `training/`, `inference/`, `evaluation/`) hold placeholders, not fabricated implementations.
 
 See the [initial task backlog](docs/BACKLOG.md) for research and implementation acceptance criteria.
 
 ## Development Setup
 
-Use **Python 3.11**. No large ML packages are required or installed by this foundation.
+Use **Python 3.11**. The data pipeline also needs `ffmpeg` on the `PATH`.
 
 ```bash
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[dev]'
 pre-commit install
-cp .env.example .env
 ruff check .
 ruff format --check .
 pytest
-pre-commit run --all-files
 ```
 
-The initial test checks package installation only; there are no model tests or training commands yet. `requirements/base.txt`, `training.txt`, and `app.txt` reserve dependency boundaries. Add reviewed dependencies when a component is selected; do not assume these files define runnable services. Development-tool ranges are intentionally not an ML environment lock.
+Optional extras: `landmarks` (MediaPipe, for event timing on real footage) and `flow` (PyTorch and torchvision, for RAFT optical flow). The API is a separate package with its own tests; see [`app/backend/README.md`](app/backend/README.md). No training framework, checkpoint or CUDA version has been selected yet; `requirements/training.txt` is still a placeholder.
 
 ## Data and Licensing
 
@@ -274,4 +277,4 @@ This repository belongs to a university Artificial Intelligence / Engineering De
 
 ## Status
 
-The repository contains the research foundation (scope, dataset and experiment plans, tooling, CI), the Cue product design (UI specification and engineering diagrams) and a tested database design. No trained model, dataset, backend, frontend or worker implementation exists yet. Progress is tracked in the [backlog](docs/BACKLOG.md) and the [roadmap](docs/ROADMAP.md).
+The repository contains the research foundation, the Cue product design, a tested database design, the data pipeline and the API skeleton. The pipeline and the API are exercised only with synthetic data. No recordings, trained model, GPU worker or connected frontend exist yet. Progress is tracked in the [backlog](docs/BACKLOG.md) and the [roadmap](docs/ROADMAP.md).
