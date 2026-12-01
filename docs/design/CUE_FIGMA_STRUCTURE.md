@@ -3,7 +3,7 @@
 > Historical handoff from the earlier visual concept. The current mockup and palette source of truth are [v10 Bordo Herbaryum](v10-bordo-herbaryum/index.html).
 
 ## Connection status (verified this session)
-- Installed plugin `figma@claude-plugins-official` and an `mcp__claude_ai_Figma` server are registered.
+- A Figma plugin and a Figma connector are registered.
 - In this session the Figma server exposed **only** `authenticate` / `complete_authentication`. No design-creation, variable or file tools were available, and OAuth was not completed (it needs the user in a browser).
 - Consequence: **no Figma file was created or modified.** Everything here is a build specification. After the user authenticates, re-check which tools appear before promising any creation.
 

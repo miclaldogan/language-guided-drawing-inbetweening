@@ -1,7 +1,7 @@
 # Figma Handoff (V2)
 
 ## Connection status
-The Figma connector is **not authenticated** in this session. The only Figma tools exposed (`mcp__claude_ai_Figma__authenticate`, `mcp__plugin_product-management_figma__authenticate`) start sign-in; no tools for creating files, frames or variables are available. OAuth needs the user in a browser and was not started. **No Figma file was created.** After the user authenticates, check what tools appear before promising a draft. No other connector or plugin was installed.
+The Figma connector is **not authenticated** in this session. The only Figma tools exposed start sign-in; no tools for creating files, frames or variables are available. OAuth needs the user in a browser and was not started. **No Figma file was created.** After the user authenticates, check what tools appear before promising a draft. No other connector or plugin was installed.
 
 ## What to build, in order
 1. **Variables.** Collection `Cue/primitive` with every colour in `tokens.json` (single mode); `Cue/semantic` aliasing primitives (one mode: Prismatic Paper); `Cue/space`, `Cue/radius`. Names equal token names.
