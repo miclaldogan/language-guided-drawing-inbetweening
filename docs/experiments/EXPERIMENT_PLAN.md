@@ -1,6 +1,6 @@
 # Experiment plan — conceptual
 
-No experiments have run and no results are reported. Model, dataset, compute budget, and metric implementations remain unselected.
+No experiment on recorded data has run and no result on real data is reported. A proposed two-stage variant of the method, with a synthetic-data check of its first stage, is described in [POSE_STAGE.md](POSE_STAGE.md). Model, dataset, compute budget, and metric implementations remain unselected.
 
 ## Research comparison
 

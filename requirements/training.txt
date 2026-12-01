@@ -1,3 +1,4 @@
-# Add reviewed training dependencies after baseline selection.
-# No PyTorch, CUDA, video-model package, or version has been selected.
+# Stage one (pose inbetweening) trains on a CPU: pip install -e ".[train]"
+# Stage two (drawing generation) has no selected framework, checkpoint or CUDA version yet.
 -r base.txt
+torch>=2.2
