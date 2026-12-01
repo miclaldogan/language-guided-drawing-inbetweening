@@ -24,7 +24,7 @@ def _frames(count: int = 8, noise: float = 0.0, seed: int = 0):
     grays = []
     for i in range(count):
         amount = i / max(count - 1, 1)
-        state = {"head_turn_left": amount, "smile": amount}
+        state = {"walk_forward": amount, "arms_forward": amount}
         gray = to_gray01(render_frame(state, 512, 320))
         grays.append(np.clip(gray + rng.normal(0, noise, gray.shape), 0, 1).astype(np.float32))
     return grays
@@ -34,10 +34,10 @@ def test_xdog_draws_dark_lines_on_white_paper():
     gray = _frames(1)[0]
     lines = xdog(gray, CONFIG)
     assert lines.dtype == np.uint8 and lines.shape == gray.shape
-    assert 0.01 < ink_ratio(lines) < 0.25  # neither empty nor flooded
+    assert 0.003 < ink_ratio(lines) < 0.25  # neither empty nor flooded
     assert np.median(lines) == 255
     # Lines sit on the puppet's outline, not in flat background.
-    assert lines[5:40, 5:40].min() > 200
+    assert lines[5:40, 300:500].min() > 200
 
 
 def test_xdog_is_empty_on_a_flat_image_and_rejects_colour_input():

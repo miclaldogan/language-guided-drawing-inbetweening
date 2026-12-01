@@ -1,13 +1,15 @@
 """Controlled motion vocabulary shared by the dataset, the plan validator and the model.
 
-Every action is a one-way transition from the neutral pose to a held end state in exactly one
-body region. Left and right are always the *subject's* own left and right, never the viewer's.
-The vocabulary is deliberately limited to the actions recorded in the scenario catalog: the
-model has never seen any other action, so the validator rejects anything outside it.
+The performer is filmed side-on, like a character in a side-scrolling animation: they stand in
+profile and "forward" is the direction they face, which is toward the right edge of the frame.
+Every action is a one-way transition from the neutral standing pose to a held end state in
+exactly one body region. The vocabulary is deliberately limited to the actions recorded in the
+scenario catalog: the model has never seen any other action, so the validator rejects anything
+outside it.
 
-``signal`` describes the proposed measurement for automatic event timing (MediaPipe face
-blendshapes / face transformation matrix / pose landmarks). It is a hypothesis to be validated
-on the S0 recordings, not an implemented detector.
+``beats`` is how many metronome beats the action takes when it is recorded; walking needs two.
+``signal`` describes the proposed measurement for automatic event timing (MediaPipe pose
+landmarks). It is a hypothesis to be validated on the S0 recordings.
 """
 
 from __future__ import annotations
@@ -19,12 +21,11 @@ from enum import StrEnum
 class Region(StrEnum):
     """Body regions; a plan may contain at most one event per region."""
 
-    GAZE = "gaze"
-    HEAD = "head"
-    EXPRESSION = "expression"
-    EYELIDS = "eyelids"
-    RIGHT_ARM = "right_arm"
+    TRAVEL = "travel"  # where the performer stands
+    LEVEL = "level"  # how high the hips are
     TORSO = "torso"
+    HEAD = "head"
+    ARMS = "arms"
 
 
 # Fixed row order of the per-region progress tensor fed to the plan module.
@@ -40,119 +41,112 @@ class Action:
     end_state_en: str
     end_state_tr: str
     signal: str
+    beats: int = 1
     conflicts_with: frozenset[str] = field(default_factory=frozenset)
 
 
 _ACTIONS: tuple[Action, ...] = (
     Action(
-        id="gaze_left",
-        region=Region.GAZE,
-        label_en="eyes move left",
-        label_tr="gözler sola kayar",
-        end_state_en="Eyes rotated about 20 degrees to the subject's left relative to the head.",
-        end_state_tr="Gözler başa göre yaklaşık 20 derece sola dönük.",
-        signal="Eye-in-head direction: blendshapes eyeLookOutLeft + eyeLookInRight.",
+        id="walk_forward",
+        region=Region.TRAVEL,
+        label_en="walk forward",
+        label_tr="ileri yürür",
+        end_state_en="Standing on mark M2, two steps ahead of the start, feet together.",
+        end_state_tr="İki adım ilerideki M2 işaretinde, ayaklar yan yana.",
+        signal="Pose: horizontal position of the ankle midpoint.",
+        beats=2,
     ),
     Action(
-        id="head_turn_left",
-        region=Region.HEAD,
-        label_en="head turns left",
-        label_tr="baş sola döner",
-        end_state_en="Head turned about 30 degrees to the subject's left (target L1).",
-        end_state_tr="Baş yaklaşık 30 derece sola, L1 hedefine dönük.",
-        signal="Head yaw from the face transformation matrix.",
+        id="hop_forward",
+        region=Region.TRAVEL,
+        label_en="hop forward",
+        label_tr="ileri sıçrar",
+        end_state_en="Landed on mark M1 with both feet, one jump ahead of the start.",
+        end_state_tr="Bir sıçrama ilerideki M1 işaretine iki ayakla inmiş.",
+        signal="Pose: horizontal position of the ankle midpoint.",
     ),
     Action(
-        id="head_turn_right",
-        region=Region.HEAD,
-        label_en="head turns right",
-        label_tr="baş sağa döner",
-        end_state_en="Head turned about 30 degrees to the subject's right (target R1).",
-        end_state_tr="Baş yaklaşık 30 derece sağa, R1 hedefine dönük.",
-        signal="Head yaw from the face transformation matrix.",
+        id="step_back",
+        region=Region.TRAVEL,
+        label_en="step back",
+        label_tr="geri adım atar",
+        end_state_en="Standing on mark MB, one step behind the start, feet together.",
+        end_state_tr="Bir adım gerideki MB işaretinde, ayaklar yan yana.",
+        signal="Pose: horizontal position of the ankle midpoint, reversed.",
     ),
     Action(
-        id="head_tilt_up",
-        region=Region.HEAD,
-        label_en="head tilts up",
-        label_tr="baş yukarı kalkar",
-        end_state_en="Chin raised about 20 degrees, face toward target U1.",
-        end_state_tr="Çene yaklaşık 20 derece kalkık, yüz U1 hedefine dönük.",
-        signal="Head pitch from the face transformation matrix.",
+        id="step_up",
+        region=Region.TRAVEL,
+        label_en="step up",
+        label_tr="basamağa çıkar",
+        end_state_en="Standing on the box at mark M1 with both feet.",
+        end_state_tr="M1'deki basamağın üstünde, iki ayak basamakta.",
+        signal="Pose: height of the ankle midpoint.",
     ),
     Action(
-        id="smile",
-        region=Region.EXPRESSION,
-        label_en="smile",
-        label_tr="gülümseme",
-        end_state_en="Clear smile with raised mouth corners; lips may part.",
-        end_state_tr="Ağız köşeleri belirgin şekilde kalkık gülümseme; dudaklar aralanabilir.",
-        signal="Blendshapes mouthSmileLeft + mouthSmileRight.",
+        id="crouch",
+        region=Region.LEVEL,
+        label_en="crouch",
+        label_tr="çömelir",
+        end_state_en="Deep squat with the back upright, hips close to the heels.",
+        end_state_tr="Sırt dik, kalçalar topuklara yakın derin çömelme.",
+        signal="Pose: hip height above the ankles, in torso lengths, reversed.",
+        conflicts_with=frozenset({"bow"}),
     ),
     Action(
-        id="surprise",
-        region=Region.EXPRESSION,
-        label_en="surprise",
-        label_tr="şaşırma",
-        end_state_en="Brows raised, eyes wide, jaw dropped into an open mouth.",
-        end_state_tr="Kaşlar kalkık, gözler açık, ağız açık.",
-        signal="Blendshapes browInnerUp + browOuterUp + jawOpen + eyeWide.",
-        conflicts_with=frozenset({"eyes_close"}),
-    ),
-    Action(
-        id="brow_furrow",
-        region=Region.EXPRESSION,
-        label_en="brows furrow",
-        label_tr="kaşlar çatılır",
-        end_state_en="Brows drawn down and together in concentration.",
-        end_state_tr="Kaşlar odaklanmayla aşağı ve birbirine doğru çatık.",
-        signal="Blendshapes browDownLeft + browDownRight.",
-    ),
-    Action(
-        id="eyes_close",
-        region=Region.EYELIDS,
-        label_en="eyes close",
-        label_tr="gözler kapanır",
-        end_state_en="Both eyes gently closed and kept closed.",
-        end_state_tr="İki göz yumuşakça kapalı ve kapalı kalıyor.",
-        signal="Blendshapes eyeBlinkLeft + eyeBlinkRight, held.",
-        conflicts_with=frozenset({"surprise"}),
-    ),
-    Action(
-        id="right_hand_raise",
-        region=Region.RIGHT_ARM,
-        label_en="right hand rises",
-        label_tr="sağ el kalkar",
-        end_state_en="Right hand beside the right shoulder, palm toward the camera, still.",
-        end_state_tr="Sağ el sağ omzun yanında, avuç kameraya dönük, hareketsiz.",
-        signal="Pose: right wrist height relative to the right shoulder.",
-    ),
-    Action(
-        id="right_hand_to_chest",
-        region=Region.RIGHT_ARM,
-        label_en="right hand to chest",
-        label_tr="sağ el göğse",
-        end_state_en="Right palm flat on the centre of the chest.",
-        end_state_tr="Sağ avuç göğsün ortasında, düz.",
-        signal="Pose: right wrist distance to the mid-chest point below the shoulder midpoint.",
-    ),
-    Action(
-        id="right_hand_point_right",
-        region=Region.RIGHT_ARM,
-        label_en="right arm points right",
-        label_tr="sağ kol sağı gösterir",
-        end_state_en="Right arm extended toward target R1, index finger pointing.",
-        end_state_tr="Sağ kol R1 hedefine doğru uzanmış, işaret parmağı gösteriyor.",
-        signal="Pose: right wrist horizontal distance from the right shoulder.",
-    ),
-    Action(
-        id="lean_forward",
+        id="bow",
         region=Region.TORSO,
-        label_en="lean forward",
-        label_tr="öne eğilme",
-        end_state_en="Torso leaned about 15 cm toward the camera, forearms still on the table.",
-        end_state_tr="Gövde kameraya doğru yaklaşık 15 cm eğik, ön kollar masada.",
-        signal="Pose: shoulder width (apparent scale) relative to the neutral hold.",
+        label_en="bow",
+        label_tr="eğilir",
+        end_state_en="Bent forward at the hips by about 60 degrees, legs straight, arms hanging.",
+        end_state_tr="Bacaklar düz, kalçadan yaklaşık 60 derece öne eğik, kollar serbest.",
+        signal="Pose: forward inclination of the hip-to-shoulder line.",
+        conflicts_with=frozenset({"crouch"}),
+    ),
+    Action(
+        id="look_up",
+        region=Region.HEAD,
+        label_en="look up",
+        label_tr="yukarı bakar",
+        end_state_en="Chin raised, face toward target T high on the wall ahead.",
+        end_state_tr="Çene kalkık, yüz karşı duvarda yüksekteki T hedefine dönük.",
+        signal="Pose: upward angle of the ear-to-nose line.",
+    ),
+    Action(
+        id="head_down",
+        region=Region.HEAD,
+        label_en="head drops",
+        label_tr="başı düşer",
+        end_state_en="Chin lowered onto the chest.",
+        end_state_tr="Çene göğse inmiş.",
+        signal="Pose: downward angle of the ear-to-nose line.",
+    ),
+    Action(
+        id="arms_up",
+        region=Region.ARMS,
+        label_en="arms go up",
+        label_tr="kollar havaya kalkar",
+        end_state_en="Both arms raised straight above the head.",
+        end_state_tr="İki kol başın üstünde, düz yukarı kalkık.",
+        signal="Pose: elevation angle of the shoulder-to-wrist line, both arms.",
+    ),
+    Action(
+        id="arms_forward",
+        region=Region.ARMS,
+        label_en="arms reach forward",
+        label_tr="kollar öne uzanır",
+        end_state_en="Both arms extended forward at shoulder height, palms up.",
+        end_state_tr="İki kol omuz hizasında öne uzanmış, avuçlar yukarı.",
+        signal="Pose: elevation angle of the shoulder-to-wrist line, both arms.",
+    ),
+    Action(
+        id="point_ahead",
+        region=Region.ARMS,
+        label_en="point ahead",
+        label_tr="ileriyi gösterir",
+        end_state_en="Right arm extended toward target T, index finger pointing, left arm down.",
+        end_state_tr="Sağ kol T hedefine uzanmış, işaret parmağı gösteriyor; sol kol aşağıda.",
+        signal="Pose: elevation angle of the shoulder-to-wrist line, right arm.",
     ),
 )
 

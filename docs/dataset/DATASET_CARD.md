@@ -23,19 +23,24 @@ samples.
 | Clips | 600 (lower bound 400) |
 | Samples | up to 1,200 windows of 16 frames (3 s at 5 FPS), 512x320 |
 | Per sample | 16 photographs, 16 line drawings, a measured motion plan, the scenario's English instruction and paraphrases |
-| Actions | 12, in six body regions: gaze, head, expression, eyelids, right arm, torso |
+| Actions | 11, in five body regions: travel, level, torso, head, arms |
+| Staging | Full body, filmed side-on; forward is toward the right edge of the frame |
 
 A window's 16 frames are one sample, not 16. The unit of statistical analysis is the order
 pair; windows, frames and clips of one person are not independent.
 
-Scope change: the submitted proposal planned 8 participants x 40 scenarios x 2 takes. The
-catalog reduces scenarios and adds participants and takes so that every order pair is seen
-from more people. This needs the supervisor's approval.
+Scope change, in two parts, both needing the supervisor's approval. The submitted proposal
+planned 8 participants x 40 scenarios x 2 takes; the catalog reduces scenarios and adds
+participants and takes so that every order pair is seen from more people. The proposal also
+named face, gaze, hand and upper-body motions; the catalog replaces them with full-body
+scenes (walking, hopping, stepping, crouching, bowing, arm and head gestures), because a
+20-degree glance or a frown is a few pixels in a 512x320 line drawing while a body moving
+across the frame is unmistakable. Facial expression and gaze are no longer covered.
 
 ## Collection (planned)
 
-See the [capture protocol](CAPTURE_PROTOCOL.md): seated medium shot, 1080p at 30 FPS,
-metronome at 75 BPM, one event per beat, pseudonymous file names. Collected in three stages
+See the [capture protocol](CAPTURE_PROTOCOL.md): full-body side-on wide shot, 1080p at 30
+FPS, metronome at 75 BPM, one action per beat (two for walking), pseudonymous file names. Collected in three stages
 (S0 about 60 clips, S1 about 220, S2 600).
 
 *Observed:* dates, devices, locations and actual counts: none yet.
@@ -66,15 +71,15 @@ because filtered photographs do not fully represent hand drawing.
 
 The scenario gives the intended order. The measured plan gives what was actually performed:
 per event, the interval in which its signal rises from 10 % to 90 %, as fractions of the
-window. Signals come from MediaPipe face blendshapes, head transform and pose landmarks. A
-repetition whose measured order contradicts its scenario is dropped, not relabelled.
+window. Signals come from MediaPipe pose landmarks (ankle position, hip height, torso
+inclination, head pitch, arm elevation). A repetition whose measured order contradicts its scenario is dropped, not relabelled.
 
 *Observed:* agreement with two human annotators (target Cohen's kappa 0.7): not yet measured.
 
 ## Split (planned, implemented)
 
 Person-disjoint: 6 train, 2 validation, 2 test participants, each group balanced by sex,
-drawn from a seed and frozen with a content hash before processing. Pairs PR06 and PR08 are
+drawn from a seed and frozen with a content hash before processing. Pairs PR09 and PR10 are
 held out: only their clips from test participants are used, as test samples of unseen orders
 of known actions. Near-duplicate endpoint drawings across groups are checked with a
 perceptual hash. Test results are not used for architecture or threshold choices.
@@ -83,8 +88,10 @@ perceptual hash. Test results are not used for architecture or threshold choices
 
 - Two test participants: results cannot be generalised across people, and no between-person
   confidence interval will be reported.
-- One camera angle, seated upper body, plain background, slow deliberate motion on a beat.
-- Low resolution and frame rate; events shorter than about 0.4 s are excluded by design.
+- One camera angle (side-on), plain background, deliberate motion on a beat, one prop.
+- No facial expression or gaze: the face is about 30 pixels high in the model frame.
+- Low resolution and frame rate; events shorter than about 0.4 s are excluded by design, which
+  puts the hop at the edge of what can be kept.
 - Filtered photographs stand in for drawings.
 - Small, local, single-institution sample; no claim about representation of any population.
 

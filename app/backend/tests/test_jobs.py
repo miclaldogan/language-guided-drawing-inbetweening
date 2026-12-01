@@ -13,11 +13,11 @@ PLAN = {
     "schema_version": 1,
     "source": "user",
     "events": [
-        {"order": 1, "action": "gaze_left", "region": "gaze"},
-        {"order": 2, "action": "head_turn_left", "region": "head"},
+        {"order": 1, "action": "look_up", "region": "head"},
+        {"order": 2, "action": "walk_forward", "region": "travel"},
     ],
 }
-COMMAND = "First move the eyes to the left, then turn the head."
+COMMAND = "Look up at the sky first, then walk forward."
 
 
 def _submit(client, **body):
@@ -44,7 +44,7 @@ def test_submit_with_approved_plan_records_plan_and_approval(client, db):
     job = client.get(f"/api/jobs/{job_id}").json()
     assert job["command_text"] == COMMAND
     assert job["plan_schema_version"] == 1
-    assert [e["action"] for e in job["plan"]["events"]] == ["gaze_left", "head_turn_left"]
+    assert [e["action"] for e in job["plan"]["events"]] == ["look_up", "walk_forward"]
     assert db.scalar("SELECT plan_approved_at IS NOT NULL FROM animation_job")
 
 
@@ -68,11 +68,11 @@ def test_invalid_plan_is_rejected_with_reasons(client):
         "schema_version": 1,
         "source": "user",
         "events": [
-            {"order": 1, "action": "surprise", "region": "expression"},
-            {"order": 2, "action": "eyes_close", "region": "eyelids"},
+            {"order": 1, "action": "crouch", "region": "level"},
+            {"order": 2, "action": "bow", "region": "torso"},
         ],
     }
-    response = _submit(client, command_text="Look surprised, then close the eyes.", plan=plan)
+    response = _submit(client, command_text="Crouch down, then bow.", plan=plan)
     assert response.status_code == 422
     error = response.json()["error"]
     assert error["code"] == "invalid_plan"

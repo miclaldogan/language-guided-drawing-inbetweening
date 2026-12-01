@@ -9,7 +9,7 @@ local, ignored by Git, and laid out as the [data pipeline](../docs/dataset/PIPEL
 | `raw/<session>/` | Original recordings, untouched, plus `session.yaml` | by hand |
 | `interim/frames/<clip>/` | Frames sampled at 15 FPS, 512x320, and `frames.json` | `extract_frames.py` |
 | `interim/lineart/<clip>/` | Line drawings of those frames and `lineart.json` | `make_lineart.py` |
-| `interim/landmarks/<clip>.jsonl` | Face and pose observations per sampled frame | `extract_landmarks.py` |
+| `interim/landmarks/<clip>.jsonl` | Pose landmarks per sampled frame | `extract_landmarks.py` |
 | `processed/manifests/clips.jsonl` | One record per recording, with review status | `ingest_clips.py`, reviewer |
 | `processed/manifests/windows.jsonl` | One record per 16-frame sample, with its measured plan | `build_windows.py` |
 | `processed/windows/<window>/{real,line}/` | The 16 photograph and 16 drawing frames of a sample | `build_windows.py` |

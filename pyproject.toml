@@ -23,6 +23,8 @@ dev = [
 ]
 # Event timing on real footage. Validated with MediaPipe 1.2.3; model files are downloaded separately.
 landmarks = ["mediapipe>=0.10.14"]
+# Stage-one pose model; a CPU build of torch is enough.
+train = ["torch>=2.2"]
 # RAFT optical flow for line-art stabilisation; install a CUDA build of torch to use a GPU.
 flow = ["torch>=2.2", "torchvision>=0.17"]
 

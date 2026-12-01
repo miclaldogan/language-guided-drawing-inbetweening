@@ -1,13 +1,15 @@
 # Cue scenario catalog, version 1 (proposal; awaiting supervisor approval as a scope change:
-# 10 participants x 20 scenarios x 3 takes instead of 8 x 40 x 2).
+# 10 participants x 20 scenarios x 3 takes instead of 8 x 40 x 2, and full-body side-on scenes
+# instead of seated face, gaze and hand motions).
 #
 # Design rules
-# - Scenarios come in pairs. Both scenarios of a pair start from the same neutral pose and end in
-#   the same held pose; only the ORDER of the events differs. Without such pairs a model can
-#   learn the endpoints but never the order.
-# - Every event is a one-way transition in a single body region (see plan/vocabulary.py), slow
-#   enough to last at least three effective frames (one metronome beat = 0.8 s).
-# - Left/right always mean the participant's own left/right.
+# - Every pair is a small scene written twice. Both versions start from the same neutral pose
+#   and end in the same held pose; only the ORDER of the events differs, and with it the story
+#   the motion tells. Without such pairs a model can learn the endpoints but never the order.
+# - The performer is filmed side-on. "Forward" is the way they face, toward the right edge of
+#   the frame; nobody has to think about left and right.
+# - Every event is a one-way transition in a single body region (see plan/vocabulary.py).
+#   One event fills one metronome beat (0.8 s); walking fills two.
 # - Held-out pairs never appear in training, validation or model selection. Every action they use
 #   is trained in other pairs, so they test new ORDERS/COMBINATIONS of known actions.
 #
@@ -23,47 +25,57 @@ design:
   reps_per_take: 2
   # Person-disjoint split, each group balanced by sex.
   split_participants: {train: 6, val: 2, test: 2}
-  held_out_pairs: [PR06, PR08]
+  held_out_pairs: [PR09, PR10]
 
 recording:
-  camera: "Rear camera of a phone or a camera on a tripod, landscape, mirroring off, locked exposure and focus."
+  camera: "Rear camera of a phone or a camera on a tripod, landscape, mirroring off, locked exposure and focus, main lens (not ultra-wide)."
   resolution: [1920, 1080]
   fps: 30
-  clip_seconds: 10
-  tempo_bpm: 75 # one beat = 0.8 s; one event per beat
+  clip_seconds: 11
+  tempo_bpm: 75 # one beat = 0.8 s
   framing_en: >-
-    Medium shot from the top of the head to just below the table edge, camera at eye height about
-    1.2 m away, with free space on both sides of the shoulders so a raised or pointing hand stays
-    in frame. The face must fill at least a third of the frame height.
+    Full-body wide shot from the side. The camera stands about 4 m from the walking line at a
+    height of about 1.2 m and sees roughly 4.5 m of floor width and 2.6 m of height: the floor,
+    the whole performer with arms raised while standing on the box, and all marks from MB to M2
+    with an arm's length to spare ahead of M2.
   framing_tr: >-
-    Başın üstünden masa kenarının biraz altına kadar orta plan; kamera göz hizasında, yaklaşık
-    1,2 m uzakta. Kalkan ya da işaret eden el kadrajda kalsın diye omuzların iki yanında boşluk
-    bırakılır. Yüz, kadraj yüksekliğinin en az üçte birini kaplamalıdır.
+    Yandan, tüm vücut geniş plan. Kamera yürüme çizgisinden yaklaşık 4 m uzakta, yaklaşık 1,2 m
+    yükseklikte durur; yaklaşık 4,5 m zemin genişliğini ve 2,6 m yüksekliği görür: zemin, basamağın
+    üstünde kolları havada duran oyuncunun tamamı ve MB'den M2'ye bütün işaretler, M2'nin önünde
+    bir kol boyu boşlukla.
   targets:
-    - id: L1
-      en: "Sticker on the wall about 30 degrees to the participant's left, at eye height."
-      tr: "Katılımcının solunda, yaklaşık 30 derece açıda, göz hizasında duvar etiketi."
-    - id: L2
-      en: "Sticker about 50 degrees to the participant's left, at eye height (head on L1 plus eyes 20 degrees further)."
-      tr: "Katılımcının solunda, yaklaşık 50 derece açıda, göz hizasında etiket (baş L1'de, gözler 20 derece daha solda)."
-    - id: R1
-      en: "Sticker on the wall about 30 degrees to the participant's right, at eye height."
-      tr: "Katılımcının sağında, yaklaşık 30 derece açıda, göz hizasında duvar etiketi."
-    - id: U1
-      en: "Sticker above the camera, about 20 degrees above eye level."
-      tr: "Kameranın üstünde, göz hizasından yaklaşık 20 derece yukarıda etiket."
+    - id: M0
+      en: "Start mark: tape on the floor, about a third of the way in from the left edge of the frame."
+      tr: "Başlangıç işareti: yerde bant, kadrajın sol kenarından yaklaşık üçte bir içeride."
+    - id: M1
+      en: "Tape 60 cm ahead of M0. Landing spot of the hop; the box stands here in the Podium scene only."
+      tr: "M0'ın 60 cm ilerisinde bant. Sıçramanın iniş yeri; basamak yalnızca Kürsü sahnesinde buraya konur."
+    - id: M2
+      en: "Tape 120 cm ahead of M0: two walking steps."
+      tr: "M0'ın 120 cm ilerisinde bant: iki yürüme adımı."
+    - id: MB
+      en: "Tape 50 cm behind M0: one step back."
+      tr: "M0'ın 50 cm gerisinde bant: bir geri adım."
+    - id: T
+      en: "Sticker on the wall ahead of the performer, about 2.2 m above the floor: where to look up and point."
+      tr: "Oyuncunun karşısındaki duvarda, yerden yaklaşık 2,2 m yüksekte etiket: yukarı bakılan ve gösterilen yer."
+    - id: BOX
+      en: "Sturdy step or box about 20 cm high, non-slip, placed on M1 for the Podium scene and removed afterwards."
+      tr: "Yaklaşık 20 cm yüksekliğinde sağlam, kaymayan basamak ya da kutu; Kürsü sahnesinde M1'e konur, sonra kaldırılır."
   rep_timeline_tr: >-
-    Metronom 75 BPM. Klip boyunca senaryo iki kez yapılır: 1 vuruş nötr bekle, her adım için
-    1 vuruş, bitiş pozunda 1 vuruş dur, 2 vuruşta nötr poza dön; ardından ikinci tekrar.
-    Adımlar arasında bekleme yapılmaz, ama bir adım bitmeden sonraki başlamaz.
+    Metronom 75 BPM. Klip boyunca sahne iki kez oynanır: 1 vuruş nötr bekle, her hareket için
+    1 vuruş (yürüme 2 vuruş: her vuruşta bir adım, ikincisinde ayaklar birleşir), bitiş pozunda
+    1 vuruş dur, 2 vuruşta M0'a ve nötr poza dön; ardından ikinci tekrar. Hareketler arasında
+    bekleme yapılmaz, ama bir hareket bitmeden sonraki başlamaz.
   rep_timeline_en: >-
-    Metronome at 75 BPM. The scenario is performed twice per clip: hold neutral for 1 beat, one
-    beat per step, hold the end pose for 1 beat, return to neutral over 2 beats, then repeat.
-    No pauses between steps, but a step must finish before the next one starts.
+    Metronome at 75 BPM. The scene is played twice per clip: hold neutral for 1 beat, one beat
+    per action (walking takes 2 beats: one step on each, feet together on the second), hold the
+    end pose for 1 beat, return to M0 and neutral over 2 beats, then repeat. No pauses between
+    actions, but an action must finish before the next one starts.
 
 processing:
   sample_fps: 15
-  frame_step: 3 # 16 frames x 3 / 15 FPS = 3.2 s window, effective 5 FPS
+  frame_step: 3 # 16 frames x 3 / 15 FPS = 3 s window, effective 5 FPS
   window_frames: 16
   width: 512
   height: 320
@@ -71,267 +83,320 @@ processing:
 
 neutral_pose:
   en: >-
-    Sitting upright on a chair without armrests, forearms resting on the table with relaxed hands
-    visible, relaxed face, looking into the camera lens.
+    Standing on mark M0 side-on to the camera, facing the right edge of the frame, feet together,
+    arms hanging, looking straight ahead.
   tr: >-
-    Kolçaksız sandalyede dik otur; ön kolların masada, ellerin rahat ve görünür. Yüzün nötr,
-    kameranın merceğine bak. Her tekrar bu pozdan başlar ve bu poza döner.
+    M0 işaretinde kameraya yan dur; yüzün kadrajın sağ kenarına dönük, ayakların yan yana,
+    kolların iki yanında, karşıya bak. Her tekrar bu pozdan başlar ve bu poza döner.
 
 pairs:
   - id: PR01
-    title: {en: Eye lead, tr: Göz önden gider}
+    title: {en: Noticing, tr: Fark Etme}
     story_en: >-
-      Animators let the eyes lead to show a character noticing something; turning the head first
-      reads as a planned, deliberate look.
+      Looking up and then walking is curiosity: something caught the eye and pulls the character
+      toward it. Walking first and looking up on arrival is absent-mindedness: the character only
+      notices once they are already there.
+    story_tr: >-
+      Önce yukarı bakıp sonra yürümek meraktır: bir şey gözüne çarptı, ona doğru gidiyor. Önce yürüyüp varınca yukarı bakmak dalgınlıktır: ancak oraya varınca fark ediyor.
     held_out: false
     end_state:
-      en: Head turned to L1, eyes shifted further left so the gaze rests on L2.
-      tr: Baş L1'e dönük, gözler daha sola kaymış, bakış L2'de.
+      en: Standing on M2, chin raised, looking at target T.
+      tr: M2'de ayakta, çene kalkık, T hedefine bakıyor.
     variants:
       - id: PR01-A
-        order: [gaze_left, head_turn_left]
-        instruction_en: Glance to the left with just your eyes, then turn your head to the left so your gaze carries even further.
+        order: [look_up, walk_forward]
+        instruction_en: Look up at something high ahead of you, then walk two steps toward it without lowering your gaze.
         paraphrases_en:
-          - The eyes lead to the left and the head follows after them.
-          - First shift the eyes left, then turn the head left as well.
+          - Raise your eyes to the sky first, then walk forward still looking up.
+          - Something up there catches your eye; look up, then go toward it.
         direction_tr: >-
-          1) Başın sabit, yalnızca gözlerinle sola kay (L1'e doğru). 2) Gözlerin yüzüne göre o
-          açıda kalsın, başını L1'e çevir; bakışın L2'ye varır.
+          1) Yerinde dur, başını kaldır ve T'ye bak. 2) Bakışını indirmeden iki adım yürü,
+          M2'de ayaklarını birleştir.
       - id: PR01-B
-        order: [head_turn_left, gaze_left]
-        instruction_en: Turn your head to the left first, and only then slide your eyes further to the left.
+        order: [walk_forward, look_up]
+        instruction_en: Walk two steps forward looking straight ahead, and only after you stop, look up.
         paraphrases_en:
-          - The head turns left while the eyes stay centred, then the eyes move left at the end.
-          - Head first to the left, eyes follow last.
+          - Walk forward first, then lift your head and look up.
+          - Stroll ahead without noticing anything, stop, and then look up.
         direction_tr: >-
-          1) Gözlerin yüzüne göre ortada kalsın, başını L1'e çevir. 2) Baş durunca yalnızca
-          gözlerini L2'ye kaydır.
+          1) Karşıya bakarak iki adım yürü, M2'de ayaklarını birleştir. 2) Durunca başını
+          kaldır ve T'ye bak.
 
   - id: PR02
-    title: {en: Recognition, tr: Tanıma}
+    title: {en: Ta-da or embrace, tr: Ta-da ya da Kucak}
     story_en: >-
-      Turning and then smiling is recognising someone; smiling first and then turning is sharing a
-      joy that was already there.
+      Walking in and then holding out both arms is a presenter's reveal. Opening the arms first
+      and then walking is someone hurrying into an embrace.
+    story_tr: >-
+      Yürüyüp sonra kolları uzatmak bir sunucunun "işte!" demesidir. Önce kolları açıp sonra yürümek, sarılmaya koşan birini anlatır.
     held_out: false
     end_state:
-      en: Head turned to R1, smiling.
-      tr: Baş R1'e dönük, gülümsüyor.
+      en: Standing on M2, both arms extended forward at shoulder height, palms up.
+      tr: M2'de ayakta, iki kol omuz hizasında öne uzanmış, avuçlar yukarı.
     variants:
       - id: PR02-A
-        order: [head_turn_right, smile]
-        instruction_en: Turn your head to the right, and once you face that way, break into a smile.
+        order: [walk_forward, arms_forward]
+        instruction_en: Walk two steps forward, stop, and then hold both arms out in front of you as if presenting something.
         paraphrases_en:
-          - Look over to the right, then smile as if you recognise someone.
-          - First turn the head right, then smile.
-        direction_tr: "1) Nötr yüzle başını R1'e çevir. 2) Baş durunca gülümse."
+          - Step forward first, then reach both arms out to the front.
+          - Walk in, and once you have stopped, offer both hands forward.
+        direction_tr: >-
+          1) Kolların iki yanında, iki adım yürü, M2'de ayaklarını birleştir. 2) Durunca iki
+          kolunu omuz hizasında öne uzat, avuçların yukarı baksın.
       - id: PR02-B
-        order: [smile, head_turn_right]
-        instruction_en: Start smiling first, then turn your head to the right while keeping the smile.
+        order: [arms_forward, walk_forward]
+        instruction_en: Reach both arms out in front of you first, then walk two steps forward with your arms still out.
         paraphrases_en:
-          - Smile, and with the smile still on, turn the head to the right.
-          - The smile comes first and the head turn to the right comes after.
-        direction_tr: "1) Kameraya bakarken gülümse. 2) Gülümsemeyi bozmadan başını R1'e çevir."
+          - Open your arms toward the front, then walk forward keeping them out.
+          - Arms out first, as if to hug someone, then go to them.
+        direction_tr: >-
+          1) Yerinde dur, iki kolunu omuz hizasında öne uzat, avuçların yukarı baksın.
+          2) Kolların uzanmış hâlde iki adım yürü, M2'de ayaklarını birleştir.
 
   - id: PR03
-    title: {en: Greeting, tr: Selamlama}
+    title: {en: Landing or ambush, tr: İniş ya da Pusu}
     story_en: >-
-      A smile that grows into a raised hand is a warm hello; a hand raised before the smile is a
-      more formal or hesitant greeting.
+      Hopping and then sinking into a crouch is a hero's landing: the body absorbs the jump.
+      Crouching first and then hopping while staying low is a pounce from hiding.
+    story_tr: >-
+      Sıçrayıp sonra çömelmek kahraman inişidir: beden sıçramayı karşılar. Önce çömelip alçakta kalarak sıçramak, pusudan fırlamaktır.
     held_out: false
     end_state:
-      en: Smiling, right hand raised beside the right shoulder with the palm toward the camera.
-      tr: Gülümsüyor; sağ el sağ omzun yanında, avuç kameraya dönük.
+      en: Deep crouch on M1.
+      tr: M1'de derin çömelmiş.
     variants:
       - id: PR03-A
-        order: [smile, right_hand_raise]
-        instruction_en: Smile first, then raise your right hand beside your shoulder in a greeting.
+        order: [hop_forward, crouch]
+        instruction_en: Hop forward with both feet, land upright, and then sink down into a deep crouch.
         paraphrases_en:
-          - Break into a smile and afterwards lift the right hand to say hello.
-          - First the smile, then the right hand goes up.
-        direction_tr: "1) Kameraya gülümse. 2) Sağ elini omzunun yanına kaldır, avucun kameraya baksın; el sallama."
+          - Jump ahead first, then drop into a squat.
+          - Leap forward, and after you land, crouch down low.
+        direction_tr: >-
+          1) İki ayakla M1'e sıçra ve dik in. 2) İnince derin çömel, sırtın dik kalsın.
       - id: PR03-B
-        order: [right_hand_raise, smile]
-        instruction_en: Raise your right hand beside your shoulder first, and only smile once the hand is up.
+        order: [crouch, hop_forward]
+        instruction_en: Sink into a deep crouch first, then hop forward while staying low.
         paraphrases_en:
-          - Lift the right hand in a greeting, then let a smile follow.
-          - Hand up first, smile second.
-        direction_tr: "1) Nötr yüzle sağ elini omzunun yanına kaldır, avucun kameraya baksın. 2) El durunca gülümse."
+          - Crouch down, then leap ahead from the crouch and land still crouched.
+          - Squat first, then spring forward like a frog.
+        direction_tr: >-
+          1) Yerinde derin çömel, sırtın dik kalsın. 2) Çömelmiş hâlde iki ayakla M1'e sıçra,
+          yine çömelmiş in.
 
   - id: PR04
-    title: {en: Startle, tr: Irkilme}
+    title: {en: Podium, tr: Kürsü}
     story_en: >-
-      Face first and hand second is a sudden startle; hand first and face second is a realisation
-      that dawns slowly.
+      Stepping up and then raising the arms is a victory that was earned. Raising the arms first
+      and then stepping up is celebrating too early, already sure of the prize.
+    story_tr: >-
+      Basamağa çıkıp sonra kolları kaldırmak hak edilmiş bir zaferdir. Önce kolları kaldırıp sonra çıkmak, ödülden emin olup erken kutlamaktır.
     held_out: false
     end_state:
-      en: Surprised face (brows up, mouth open), right palm on the chest.
-      tr: Şaşkın yüz (kaşlar kalkık, ağız açık), sağ avuç göğüste.
+      en: Standing on the box, both arms raised straight above the head.
+      tr: Basamağın üstünde ayakta, iki kol başın üstünde düz yukarı.
     variants:
       - id: PR04-A
-        order: [surprise, right_hand_to_chest]
-        instruction_en: Look surprised first, with raised brows and an open mouth, then bring your right hand to your chest.
+        order: [step_up, arms_up]
+        instruction_en: Step up onto the box, and once you are standing on it, raise both arms above your head.
         paraphrases_en:
-          - React with surprise, and after that press the right hand to the chest.
-          - Surprise on the face first, then the hand moves to the chest.
-        direction_tr: "1) Kaşlarını kaldır, gözlerini aç, ağzını aç: şaşır. 2) Yüz böyle kalsın, sağ avucunu göğsünün ortasına koy."
+          - Climb onto the step first, then lift both arms high.
+          - Get up on the box, then throw your arms up in victory.
+        direction_tr: >-
+          1) Kolların iki yanında, basamağa çık; iki ayağın da basamakta olsun. 2) Durunca iki
+          kolunu başının üstüne kaldır.
       - id: PR04-B
-        order: [right_hand_to_chest, surprise]
-        instruction_en: Bring your right hand to your chest first, then let the surprise show on your face.
+        order: [arms_up, step_up]
+        instruction_en: Raise both arms above your head first, then step up onto the box with your arms still up.
         paraphrases_en:
-          - Put the right hand on the chest, and only then raise the brows and open the mouth in surprise.
-          - Hand to chest first, surprised face second.
-        direction_tr: "1) Nötr yüzle sağ avucunu göğsünün ortasına koy. 2) El dururken şaşır: kaşlar kalkık, ağız açık."
+          - Lift both arms high, then climb onto the step keeping them up.
+          - Arms up in triumph first, then get up on the box.
+        direction_tr: >-
+          1) Yerinde dur, iki kolunu başının üstüne kaldır. 2) Kolların havada, basamağa çık;
+          iki ayağın da basamakta olsun.
 
   - id: PR05
-    title: {en: Into the sun, tr: Güneşe dönme}
+    title: {en: Stick-up, tr: Baskın}
     story_en: >-
-      Lifting the face and then closing the eyes is turning toward the sun; closing the eyes first
-      and then lifting the chin is a long sigh of relief.
+      Stepping back and then putting the hands up is a flinch followed by surrender. Hands up
+      first and then a step back is surrendering at once and backing away carefully.
+    story_tr: >-
+      Geri çekilip sonra elleri kaldırmak irkilip teslim olmaktır. Önce elleri kaldırıp sonra geri adım atmak, hemen teslim olup temkinle uzaklaşmaktır.
     held_out: false
     end_state:
-      en: Chin raised toward U1, eyes closed.
-      tr: Çene U1'e doğru kalkık, gözler kapalı.
+      en: Standing on MB, both arms raised straight above the head.
+      tr: MB'de ayakta, iki kol başın üstünde düz yukarı.
     variants:
       - id: PR05-A
-        order: [head_tilt_up, eyes_close]
-        instruction_en: Tilt your head up slowly, then close your eyes as if feeling the sun.
+        order: [step_back, arms_up]
+        instruction_en: Take one step back, and once you have stopped, raise both arms above your head.
         paraphrases_en:
-          - Raise the chin first and close the eyes afterwards.
-          - Head tilts up, then the eyes close.
-        direction_tr: "1) Gözlerin açık, başını U1'e doğru kaldır. 2) Baş durunca gözlerini yavaşça kapat."
+          - Back away one step first, then put both hands up.
+          - Flinch backward, then lift your arms in surrender.
+        direction_tr: >-
+          1) Kolların iki yanında, MB'ye bir adım geri çekil, ayaklarını birleştir. 2) Durunca
+          iki kolunu başının üstüne kaldır.
       - id: PR05-B
-        order: [eyes_close, head_tilt_up]
-        instruction_en: Close your eyes first, then slowly tilt your head up.
+        order: [arms_up, step_back]
+        instruction_en: Raise both arms above your head first, then take one step back with your arms still up.
         paraphrases_en:
-          - With the eyes already closed, lift the chin.
-          - Eyes close first, and the head tilts up after.
-        direction_tr: "1) Kameraya bakarken gözlerini yavaşça kapat. 2) Gözlerin kapalı, başını U1'e doğru kaldır."
+          - Put both hands up, then back away one step keeping them up.
+          - Hands up first, then retreat a step.
+        direction_tr: >-
+          1) Yerinde dur, iki kolunu başının üstüne kaldır. 2) Kolların havada, MB'ye bir adım
+          geri çekil, ayaklarını birleştir.
 
   - id: PR06
-    title: {en: Asking to speak, tr: Söz isteme}
+    title: {en: Curtain call, tr: Reverans}
     story_en: >-
-      Looking toward the speaker before raising a hand is waiting for a turn; raising the hand first
-      and then looking is asking for attention.
-    held_out: true
+      Walking in and then bowing is a performer taking the stage. Bowing first and walking in
+      while still bent is a servant approaching with lowered head.
+    story_tr: >-
+      Yürüyüp sonra eğilmek sahneye çıkan sanatçının selamıdır. Önce eğilip doğrulmadan yürümek, başı önde yaklaşan bir uşağı anlatır.
+    held_out: false
     end_state:
-      en: Head turned to L1, right hand raised beside the right shoulder.
-      tr: Baş L1'e dönük, sağ el sağ omzun yanında kalkık.
+      en: Standing on M2, bent forward at the hips, legs straight.
+      tr: M2'de, bacaklar düz, kalçadan öne eğilmiş.
     variants:
       - id: PR06-A
-        order: [head_turn_left, right_hand_raise]
-        instruction_en: Turn your head to the left, then raise your right hand as if asking to speak.
+        order: [walk_forward, bow]
+        instruction_en: Walk two steps forward standing tall, stop, and then bow deeply from the hips.
         paraphrases_en:
-          - Look to the left first and then put the right hand up.
-          - Head turns left, then the right hand rises.
-        direction_tr: "1) Başını L1'e çevir. 2) Baş durunca sağ elini omzunun yanına kaldır, avucun öne baksın."
+          - Walk in upright first, then take a deep bow.
+          - Step forward, and once you have stopped, bend forward at the waist.
+        direction_tr: >-
+          1) Dik durarak iki adım yürü, M2'de ayaklarını birleştir. 2) Durunca bacakların düz,
+          kalçadan öne eğil.
       - id: PR06-B
-        order: [right_hand_raise, head_turn_left]
-        instruction_en: Raise your right hand first, then turn your head to the left.
+        order: [bow, walk_forward]
+        instruction_en: Bow deeply from the hips first, then walk two steps forward while staying bent over.
         paraphrases_en:
-          - Put the right hand up, and after it is up, look to the left.
-          - Right hand up first, head turn to the left second.
-        direction_tr: "1) Kameraya bakarken sağ elini omzunun yanına kaldır. 2) El dururken başını L1'e çevir."
+          - Bend forward at the waist, then walk ahead without straightening up.
+          - Bow first, then shuffle forward still bowed.
+        direction_tr: >-
+          1) Yerinde dur, bacakların düz, kalçadan öne eğil. 2) Doğrulmadan iki adım yürü,
+          M2'de ayaklarını birleştir.
 
   - id: PR07
-    title: {en: Pointing, tr: Gösterme}
+    title: {en: Found it, tr: Buldum}
     story_en: >-
-      Looking and then pointing is discovering something and showing it; pointing and then looking
-      is directing someone else's attention and checking it.
+      Pointing and then crouching is spotting something and getting down for a closer look.
+      Crouching first and then pointing is searching low and finally finding it.
+    story_tr: >-
+      Gösterip sonra çömelmek, bir şeyi fark edip yakından bakmaya inmektir. Önce çömelip sonra göstermek, alçakta arayıp sonunda bulmaktır.
     held_out: false
     end_state:
-      en: Head turned to R1, right arm extended toward R1 with the index finger pointing.
-      tr: Baş R1'e dönük, sağ kol R1'e uzanmış, işaret parmağı gösteriyor.
+      en: Deep crouch on M0, right arm extended toward target T.
+      tr: M0'da derin çömelmiş, sağ kol T hedefine uzanmış.
     variants:
       - id: PR07-A
-        order: [head_turn_right, right_hand_point_right]
-        instruction_en: Turn your head to the right first, then point your right arm in the same direction.
+        order: [point_ahead, crouch]
+        instruction_en: Point ahead with your right arm, then sink into a deep crouch while you keep pointing.
         paraphrases_en:
-          - Look to the right, and once you see it, point at it with the right hand.
-          - Head turns right, then the right arm points right.
-        direction_tr: "1) Başını R1'e çevir. 2) Baş durunca sağ kolunu R1'e uzat, işaret parmağınla göster."
+          - Point at it first, then crouch down still pointing.
+          - Stretch your right arm toward it, then squat down low.
+        direction_tr: >-
+          1) Ayakta, sağ kolunu T'ye uzat ve işaret parmağınla göster. 2) Kolun öyle kalsın,
+          derin çömel.
       - id: PR07-B
-        order: [right_hand_point_right, head_turn_right]
-        instruction_en: Point to the right with your right arm first, then turn your head to look where you are pointing.
+        order: [crouch, point_ahead]
+        instruction_en: Sink into a deep crouch first, then point ahead with your right arm.
         paraphrases_en:
-          - The right arm points right before the head turns to follow it.
-          - Point first, look second.
-        direction_tr: "1) Kameraya bakarken sağ kolunu R1'e uzat, işaret parmağınla göster. 2) Kol dururken başını R1'e çevir."
+          - Crouch down, and from down there point at it.
+          - Squat first, then stretch your right arm out and point.
+        direction_tr: >-
+          1) Kolların iki yanında, derin çömel. 2) Çömelmiş hâlde sağ kolunu T'ye uzat ve
+          işaret parmağınla göster.
 
   - id: PR08
-    title: {en: "Glance, turn, smile", tr: "Bak, dön, gülümse"}
+    title: {en: Defeat, tr: Yenilgi}
     story_en: >-
-      The three-step version of the eye lead from the project proposal: the order of eyes, head and
-      smile changes whether the character discovers something pleasant or turns while already happy.
-    held_out: true
+      The three-event scene. Staggering back, sinking down and only then letting the head drop
+      is a body that gives way before the spirit does. The head dropping first, then the step
+      back and the collapse, is someone whose heart sank before their legs.
+    story_tr: >-
+      Üç hareketli sahne. Geri sendeleyip çökmek ve başın en son düşmesi, bedenin ruhtan önce pes etmesidir. Başın önce düşmesi, sonra geri adım ve çöküş, dizlerinden önce morali çöken birini anlatır.
+    held_out: false
     end_state:
-      en: Head turned to L1, gaze on L2, smiling.
-      tr: Baş L1'e dönük, bakış L2'de, gülümsüyor.
+      en: Deep crouch on MB, chin on the chest.
+      tr: MB'de derin çömelmiş, çene göğüste.
     variants:
       - id: PR08-A
-        order: [gaze_left, head_turn_left, smile]
-        instruction_en: First move the eyes to the left, then slowly turn the head, and begin smiling near the end of the motion.
+        order: [step_back, crouch, head_down]
+        instruction_en: Take a step back, sink into a deep crouch, and finally let your head drop.
         paraphrases_en:
-          - Eyes go left, the head follows to the left, and a smile appears last.
-          - Glance left, turn the head left, then smile.
+          - Stagger back one step, squat down, then lower your head onto your chest.
+          - First step back, then crouch, and at the very end drop your head.
         direction_tr: >-
-          1) Başın sabit, yalnızca gözlerinle sola kay. 2) Gözler o açıda kalsın, başını L1'e
-          çevir; bakışın L2'ye varır. 3) Gülümse.
+          1) Karşıya bakarak MB'ye bir adım geri çekil. 2) Derin çömel, hâlâ karşıya bak.
+          3) Çeneni göğsüne indir.
       - id: PR08-B
-        order: [smile, head_turn_left, gaze_left]
-        instruction_en: Start with a smile, then turn your head to the left, and finally slide your eyes further left.
+        order: [head_down, step_back, crouch]
+        instruction_en: Let your head drop first, then take a step back, and finally sink into a deep crouch.
         paraphrases_en:
-          - Smile first, turn the head left next, and let the eyes move left at the very end.
-          - The smile leads, the head turn to the left follows, and the eyes move last.
+          - Lower your head onto your chest, back away one step, then squat down.
+          - The head drops first, the step back follows, and the crouch comes last.
         direction_tr: >-
-          1) Kameraya gülümse. 2) Gözlerin yüzüne göre ortada, başını L1'e çevir. 3) Baş
-          durunca yalnızca gözlerini L2'ye kaydır.
+          1) Yerinde dur, çeneni göğsüne indir. 2) Başın önde, MB'ye bir adım geri çekil.
+          3) Derin çömel.
 
   - id: PR09
-    title: {en: A sudden noise, tr: Ani ses}
+    title: {en: Goal, tr: Gol}
     story_en: >-
-      Turning first is hearing a noise and then being frightened by what is there; startling first
-      is being frightened and then looking for the cause.
-    held_out: false
+      Hopping and then throwing the arms up is the player who has just scored. Arms up first and
+      then the hop is the fan in the stands who was already celebrating.
+    story_tr: >-
+      Sıçrayıp sonra kolları kaldırmak golü atan oyuncudur. Kollar zaten havadayken sıçramak, tribünde çoktan kutlamaya başlamış taraftardır.
+    held_out: true
     end_state:
-      en: Head turned to R1, surprised face, right palm on the chest.
-      tr: Baş R1'e dönük, şaşkın yüz, sağ avuç göğüste.
+      en: Standing on M1, both arms raised straight above the head.
+      tr: M1'de ayakta, iki kol başın üstünde düz yukarı.
     variants:
       - id: PR09-A
-        order: [head_turn_right, surprise, right_hand_to_chest]
-        instruction_en: Turn your head to the right, react with surprise, and then bring your right hand to your chest.
+        order: [hop_forward, arms_up]
+        instruction_en: Hop forward with both feet, land, and then raise both arms above your head.
         paraphrases_en:
-          - Look right as if you heard a noise, look surprised, and finally press the right hand to the chest.
-          - Head right, then a surprised face, then hand to chest.
-        direction_tr: "1) Nötr yüzle başını R1'e çevir. 2) Şaşır: kaşlar kalkık, ağız açık. 3) Sağ avucunu göğsüne koy."
+          - Jump ahead first, then throw both arms up.
+          - Leap forward, and after you land, lift your arms high.
+        direction_tr: >-
+          1) Kolların iki yanında, iki ayakla M1'e sıçra ve dik in. 2) İnince iki kolunu
+          başının üstüne kaldır.
       - id: PR09-B
-        order: [surprise, right_hand_to_chest, head_turn_right]
-        instruction_en: Look surprised first, bring your right hand to your chest, and only then turn your head to the right.
+        order: [arms_up, hop_forward]
+        instruction_en: Raise both arms above your head first, then hop forward with your arms still up.
         paraphrases_en:
-          - Surprise comes first, then the hand to the chest, and the head turns right last.
-          - Startle, hand to chest, then look to the right.
-        direction_tr: "1) Kameraya bakarken şaşır. 2) Sağ avucunu göğsüne koy. 3) Başını R1'e çevir."
+          - Throw both arms up, then jump ahead keeping them up.
+          - Arms high first, then leap forward.
+        direction_tr: >-
+          1) Yerinde dur, iki kolunu başının üstüne kaldır. 2) Kolların havada, iki ayakla
+          M1'e sıçra ve dik in.
 
   - id: PR10
-    title: {en: Close look, tr: Yakından bakma}
+    title: {en: The call, tr: Çağrı}
     story_en: >-
-      Leaning in and then frowning is finding something puzzling up close; frowning first and then
-      leaning in is moving closer to check a doubt.
-    held_out: false
+      Pointing and then walking is a leader who shows the way and sets off. Walking first and
+      pointing on arrival is a guide who brings you there and then shows you.
+    story_tr: >-
+      Gösterip sonra yürümek, yolu gösterip öne düşen liderdir. Önce yürüyüp varınca göstermek, sizi oraya getirip sonra gösteren rehberdir.
+    held_out: true
     end_state:
-      en: Torso leaned toward the camera, brows furrowed.
-      tr: Gövde kameraya doğru eğik, kaşlar çatık.
+      en: Standing on M2, right arm extended toward target T.
+      tr: M2'de ayakta, sağ kol T hedefine uzanmış.
     variants:
       - id: PR10-A
-        order: [lean_forward, brow_furrow]
-        instruction_en: Lean forward toward the camera first, then furrow your brows as you focus.
+        order: [point_ahead, walk_forward]
+        instruction_en: Point ahead with your right arm, then walk two steps forward while you keep pointing.
         paraphrases_en:
-          - Move in closer, and once you are close, frown in concentration.
-          - Lean in first, then furrow the brows.
-        direction_tr: "1) Ön kolların masada, gövdeni kameraya doğru yaklaşık 15 cm eğ. 2) Eğikken kaşlarını çat."
+          - Point the way first, then walk toward it still pointing.
+          - Stretch your right arm ahead, then go forward two steps.
+        direction_tr: >-
+          1) Yerinde dur, sağ kolunu T'ye uzat ve işaret parmağınla göster. 2) Kolun öyle
+          kalsın, iki adım yürü, M2'de ayaklarını birleştir.
       - id: PR10-B
-        order: [brow_furrow, lean_forward]
-        instruction_en: Furrow your brows first, then lean forward toward the camera.
+        order: [walk_forward, point_ahead]
+        instruction_en: Walk two steps forward with your arms down, stop, and then point ahead with your right arm.
         paraphrases_en:
-          - Frown in concentration, and then lean in to take a closer look.
-          - Brows come down first, the lean forward follows.
-        direction_tr: "1) Kameraya bakarken kaşlarını çat. 2) Kaşlar çatık, gövdeni kameraya doğru yaklaşık 15 cm eğ."
+          - Walk forward first, and once you have stopped, point ahead.
+          - Go two steps ahead, then stretch your right arm out and point.
+        direction_tr: >-
+          1) Kolların iki yanında, iki adım yürü, M2'de ayaklarını birleştir. 2) Durunca sağ
+          kolunu T'ye uzat ve işaret parmağınla göster.

@@ -1,9 +1,9 @@
-"""Stage 4 (real footage only): face and pose landmarks for event timing.
+"""Stage 4 (real footage only): pose landmarks for event timing.
 
-python scripts/data/extract_landmarks.py --face-model face_landmarker.task \
-    --pose-model pose_landmarker_heavy.task [--data-root data] [--clip CLIP_ID ...]
+python scripts/data/extract_landmarks.py --pose-model pose_landmarker_heavy.task \
+    [--data-root data] [--clip CLIP_ID ...]
 
-Needs the "landmarks" extra and the MediaPipe model files, which are not part of the repository.
+Needs the "landmarks" extra and the MediaPipe model file, which is not part of the repository.
 """
 
 from __future__ import annotations
@@ -22,14 +22,13 @@ from _common import clips, parser, setup
 
 def main() -> int:
     p = parser(__doc__)
-    p.add_argument("--face-model", type=Path, required=True)
     p.add_argument("--pose-model", type=Path, required=True)
     p.add_argument("--clip", action="append", help="limit to these clip ids")
     p.add_argument("--force", action="store_true")
     args = p.parse_args()
     layout, _, _ = setup(args)
 
-    extractor = LandmarkExtractor(args.face_model, args.pose_model)
+    extractor = LandmarkExtractor(args.pose_model)
     for clip in clips(layout, args.clip):
         out = layout.landmarks(clip.clip_id)
         if out.is_file() and not args.force:
@@ -41,10 +40,8 @@ def main() -> int:
             continue
         observations = extractor.run(layout.root / "raw" / clip.source_path, index.timestamps_s)
         save_observations(out, observations)
-        faces = sum(obs.blendshapes is not None for obs in observations)
         bodies = sum(obs.pose is not None for obs in observations)
-        total = len(observations)
-        print(f"landmarks {clip.clip_id}: face {faces}/{total}, pose {bodies}/{total}")
+        print(f"landmarks {clip.clip_id}: pose found in {bodies}/{len(observations)} frames")
     return 0
 
 

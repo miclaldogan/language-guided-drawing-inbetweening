@@ -16,16 +16,15 @@ Natural-Language Motion Description
 Intermediate Drawing Frames
 ```
 
-For example, a character starts looking forward and ends turned left and smiling. The instruction “First move the eyes to the left, then slowly turn the head, and begin smiling near the end of the motion” specifies the order and timing of the movement. The project is under active research; feasibility and architectural choices remain experimental.
+For example, a character starts standing upright and ends crouched one jump further on. "Hop forward, land, and then sink into a crouch" is a hero's landing; "crouch first, then leap forward while staying low" is a pounce from hiding. The two drawings are identical in both cases; only the instruction says which story is being told. The project is under active research; feasibility and architectural choices remain experimental.
 
 ## Motivation
 
 Identical start/end frames can correspond to different valid motions. A character might:
 
-- Turn the head immediately.
-- Move the eyes first and then turn the head.
-- Raise a hand while turning, then lower it before the endpoint.
-- Gradually transition from a neutral expression to a smile.
+- Walk in and then bow, like a performer taking the stage, or bow first and walk in still bent, like a servant.
+- Step up onto a podium and then raise the arms, or raise the arms first, already sure of the prize.
+- Look up and then walk toward what was seen, or walk first and notice only on arrival.
 
 Endpoint information alone may not fully specify the intended animation. Language could provide additional control over the sequence, timing, and combination of actions.
 
@@ -65,7 +64,7 @@ The planned custom dataset consists of controlled short human-motion recordings 
 
 **Planned design, not collected statistics** (see the [scenario catalog](docs/dataset/SCENARIO_CATALOG.md)):
 
-- 10 participants, 20 scenarios in 10 order pairs, 3 takes each: 600 clips of about 10 seconds.
+- 10 participants, 20 scenarios in 10 order pairs, 3 takes each: 600 clips of 10 to 12 seconds.
 - Both scenarios of a pair share their start and end pose and differ only in the order of events.
 - Up to 1,200 samples of 16 frames (3 s at 5 FPS, 512x320), each with photographs, line drawings and a measured motion plan.
 
@@ -75,16 +74,15 @@ See the [dataset card](docs/dataset/DATASET_CARD.md) and [source register](docs/
 
 ## Motion Coverage
 
-Twelve one-way actions in six body regions, combined into two- and three-event sequences:
+Eleven one-way full-body actions in five regions, filmed side-on and combined into two- and three-event scenes:
 
-- Gaze: eyes left.
-- Head: turn left, turn right, tilt up.
-- Expression: smile, surprise, brow furrow.
-- Eyelids: eyes close.
-- Right arm: raise, to chest, point right.
-- Torso: lean forward.
+- Travel: walk forward, hop forward, step back, step up onto a box.
+- Level: crouch.
+- Torso: bow.
+- Head: look up, head drops.
+- Arms: both arms up, both arms forward, point ahead.
 
-Full-body motion is out of scope for the course version.
+Each pair is a small scene written twice, where the order changes the story: hop then crouch is a hero's landing, crouch then hop is a pounce. Facial expression and gaze are out of scope; at this framing a face is about 30 pixels high.
 
 ## Model Direction
 
@@ -189,6 +187,7 @@ Research and data:
 - [ ] Capture protocol and consent form approved (drafts written)
 - [ ] Pilot dataset (S0)
 - [ ] Pipeline thresholds and landmark signals validated on real recordings
+- [x] Stage-one pose model (plan to pose) with its controlled comparison, checked on synthetic data only ([details](docs/experiments/POSE_STAGE.md))
 - [ ] Baseline model
 - [ ] Language conditioning experiments
 - [ ] Full model integration
@@ -259,7 +258,7 @@ ruff format --check .
 pytest
 ```
 
-Optional extras: `landmarks` (MediaPipe, for event timing on real footage) and `flow` (PyTorch and torchvision, for RAFT optical flow). The API is a separate package with its own tests; see [`app/backend/README.md`](app/backend/README.md). No training framework, checkpoint or CUDA version has been selected yet; `requirements/training.txt` is still a placeholder.
+Optional extras: `landmarks` (MediaPipe, for event timing on real footage), `train` (PyTorch, for the stage-one pose model; CPU is enough) and `flow` (PyTorch and torchvision, for RAFT optical flow). The API is a separate package with its own tests; see [`app/backend/README.md`](app/backend/README.md). No training framework, checkpoint or CUDA version has been selected yet; `requirements/training.txt` is still a placeholder.
 
 ## Data and Licensing
 

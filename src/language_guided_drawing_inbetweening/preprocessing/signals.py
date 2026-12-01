@@ -1,14 +1,19 @@
-"""Per-frame observations to one raw signal per action.
+"""Per-frame pose observations to one raw signal per action.
 
-An observation is what a landmark model reports for one frame: face blendshape scores, the
-head's rigid transform and a few pose landmarks. Each action's signal follows the proposal in
-:mod:`..plan.vocabulary` and is oriented so that larger means closer to the end state.
-Missing detections become ``NaN``.
+An observation is what a pose model reports for one frame: a handful of body landmarks. The
+performer is filmed side-on, so the two sides of the body overlap; each signal therefore uses
+the midpoint of a left/right pair and falls back to whichever side is visible. Signals follow
+the proposals in :mod:`..plan.vocabulary` and are oriented so that larger means closer to the
+action's end state. Missing detections become ``NaN``.
 
-All of this is a hypothesis until it has been checked against the S0 recordings. In
-particular the two sign constants below encode an assumed axis convention (image x to the
-viewer's right, y up, z toward the camera, unmirrored footage) and must be confirmed by
-looking at one head turn and one head tilt.
+Coordinates are in units of the image height with the origin at the top left, so horizontal
+and vertical distances are comparable. Heights are expressed in torso lengths (shoulder
+midpoint to hip midpoint) and limb positions as angles, which makes them independent of how
+far the camera stands.
+
+All of this is a hypothesis until it has been checked against the S0 recordings.
+``FORWARD_SIGN`` encodes the staging assumption that the performer faces the right edge of an
+unmirrored frame.
 """
 
 from __future__ import annotations
@@ -21,144 +26,142 @@ import numpy as np
 
 from ..plan import ACTIONS
 
-YAW_SIGN_SUBJECT_LEFT = 1.0  # TODO(S0): confirm on a recorded head turn
-PITCH_SIGN_CHIN_UP = -1.0  # TODO(S0): confirm on a recorded head tilt
+FORWARD_SIGN = 1.0  # TODO(S0): confirm on one recorded walk
 
-POSE_POINTS = ("left_shoulder", "right_shoulder", "left_wrist", "right_wrist")
+POSE_POINTS = (
+    "nose", "left_ear", "right_ear", "left_shoulder", "right_shoulder", "left_wrist",
+    "right_wrist", "left_hip", "right_hip", "left_ankle", "right_ankle",
+)  # fmt: skip
 MIN_VISIBILITY = 0.5
 
 # Smallest raw swing that counts as "the action happened"; below it the clip's signal is
-# treated as flat instead of being stretched to full scale. Provisional values.
+# treated as flat instead of being stretched to full scale. Provisional values: about 40 % of
+# the swing expected from the catalog's stage marks and a 2.5 m high frame.
 MIN_RAW_RANGE: dict[str, float] = {
-    "gaze_left": 0.15,
-    "head_turn_left": 10.0,
-    "head_turn_right": 10.0,
-    "head_tilt_up": 8.0,
-    "smile": 0.2,
-    "surprise": 0.15,
-    "brow_furrow": 0.15,
-    "eyes_close": 0.3,
-    "right_hand_raise": 0.4,
-    "right_hand_to_chest": 0.3,
-    "right_hand_point_right": 0.4,
-    "lean_forward": 0.03,
+    "walk_forward": 0.20,  # image heights; 120 cm is about 0.47
+    "hop_forward": 0.10,  # 60 cm is about 0.24
+    "step_back": 0.08,  # 50 cm is about 0.20
+    "step_up": 0.035,  # a 20 cm box is about 0.08
+    "crouch": 0.4,  # torso lengths
+    "bow": 25.0,  # degrees
+    "look_up": 12.0,
+    "head_down": 12.0,
+    "arms_up": 70.0,  # degrees of arm elevation; overhead is 180
+    "arms_forward": 35.0,  # level is 90
+    "point_ahead": 45.0,
 }
+
+Point = tuple[float, float]
 
 
 @dataclass(frozen=True)
 class Observation:
-    blendshapes: dict[str, float] | None = None
-    head_matrix: Sequence[Sequence[float]] | None = None  # 4x4 rigid transform, row-major
-    pose: dict[str, tuple[float, float, float]] | None = None  # name -> (x, y, visibility)
+    """Landmarks of one frame: name -> (x, y, visibility), x and y in image heights."""
+
+    pose: dict[str, tuple[float, float, float]] | None = None
 
     def to_json(self) -> dict:
-        return {"blendshapes": self.blendshapes, "head_matrix": self.head_matrix, "pose": self.pose}
+        return {"pose": self.pose}
 
     @classmethod
     def from_json(cls, data: dict) -> Observation:
         pose = data.get("pose")
-        return cls(
-            blendshapes=data.get("blendshapes"),
-            head_matrix=data.get("head_matrix"),
-            pose={name: tuple(point) for name, point in pose.items()} if pose else None,
-        )
+        return cls(pose={name: tuple(point) for name, point in pose.items()} if pose else None)
 
 
-def head_angles(matrix: Sequence[Sequence[float]]) -> tuple[float, float]:
-    """Yaw (about the vertical axis) and pitch (about the side-to-side axis) in degrees."""
-    r = np.asarray(matrix, dtype=np.float64)[:3, :3]
-    r = r / np.linalg.norm(r, axis=0, keepdims=True)  # drop any uniform scale
-    yaw = math.degrees(math.atan2(r[0, 2], r[2, 2]))
-    pitch = math.degrees(math.asin(float(np.clip(-r[1, 2], -1.0, 1.0))))
-    return yaw, pitch
-
-
-def _blend(*names: str) -> Callable[[Observation], float]:
-    def signal(obs: Observation) -> float:
-        if obs.blendshapes is None:
-            return math.nan
-        return sum(obs.blendshapes.get(name, 0.0) for name in names) / len(names)
-
-    return signal
-
-
-def _yaw(sign: float) -> Callable[[Observation], float]:
-    def signal(obs: Observation) -> float:
-        return math.nan if obs.head_matrix is None else sign * head_angles(obs.head_matrix)[0]
-
-    return signal
-
-
-def _pitch_up(obs: Observation) -> float:
-    if obs.head_matrix is None:
-        return math.nan
-    return PITCH_SIGN_CHIN_UP * head_angles(obs.head_matrix)[1]
-
-
-def _points(obs: Observation, *names: str):
-    """Requested pose points and the shoulder width, or ``None`` when any is unreliable."""
+def _mid(obs: Observation, *names: str) -> Point | None:
+    """Mean of the named landmarks that are visible, or ``None`` when none is."""
     if obs.pose is None:
         return None
-    needed = {*names, "left_shoulder", "right_shoulder"}
-    if any(name not in obs.pose or obs.pose[name][2] < MIN_VISIBILITY for name in needed):
+    seen = [obs.pose[n] for n in names if n in obs.pose and obs.pose[n][2] >= MIN_VISIBILITY]
+    if not seen:
         return None
-    left, right = obs.pose["left_shoulder"], obs.pose["right_shoulder"]
-    width = math.hypot(left[0] - right[0], left[1] - right[1])
-    if width <= 1e-6:
+    return sum(p[0] for p in seen) / len(seen), sum(p[1] for p in seen) / len(seen)
+
+
+def _torso(obs: Observation) -> tuple[Point, Point, float] | None:
+    """Shoulder midpoint, hip midpoint and the torso length between them."""
+    shoulder = _mid(obs, "left_shoulder", "right_shoulder")
+    hip = _mid(obs, "left_hip", "right_hip")
+    if shoulder is None or hip is None:
         return None
-    return [obs.pose[name] for name in names], width
+    length = math.hypot(shoulder[0] - hip[0], shoulder[1] - hip[1])
+    return (shoulder, hip, length) if length > 1e-6 else None
 
 
-def _hand_raise(obs: Observation) -> float:
-    found = _points(obs, "right_wrist", "right_shoulder")
-    if found is None:
+def _travel(sign: float) -> Callable[[Observation], float]:
+    def signal(obs: Observation) -> float:
+        ankles = _mid(obs, "left_ankle", "right_ankle")
+        return math.nan if ankles is None else sign * FORWARD_SIGN * ankles[0]
+
+    return signal
+
+
+def _step_up(obs: Observation) -> float:
+    ankles = _mid(obs, "left_ankle", "right_ankle")
+    return math.nan if ankles is None else -ankles[1]  # image y grows downward
+
+
+def _crouch(obs: Observation) -> float:
+    torso, ankles = _torso(obs), _mid(obs, "left_ankle", "right_ankle")
+    if torso is None or ankles is None:
         return math.nan
-    (wrist, shoulder), width = found
-    return (shoulder[1] - wrist[1]) / width  # image y grows downward
+    _, hip, length = torso
+    return -(ankles[1] - hip[1]) / length
 
 
-def _hand_to_chest(obs: Observation) -> float:
-    found = _points(obs, "right_wrist", "left_shoulder", "right_shoulder")
-    if found is None:
+def _bow(obs: Observation) -> float:
+    torso = _torso(obs)
+    if torso is None:
         return math.nan
-    (wrist, left, right), width = found
-    chest = ((left[0] + right[0]) / 2, (left[1] + right[1]) / 2 + 0.5 * width)
-    return -math.hypot(wrist[0] - chest[0], wrist[1] - chest[1]) / width
+    shoulder, hip, _ = torso
+    return math.degrees(math.atan2(FORWARD_SIGN * (shoulder[0] - hip[0]), hip[1] - shoulder[1]))
 
 
-def _point_right(obs: Observation) -> float:
-    found = _points(obs, "right_wrist", "right_shoulder")
-    if found is None:
-        return math.nan
-    (wrist, shoulder), width = found
-    return (shoulder[0] - wrist[0]) / width  # the subject's right is the viewer's left
+def _head_pitch(sign: float) -> Callable[[Observation], float]:
+    def signal(obs: Observation) -> float:
+        nose, ear = _mid(obs, "nose"), _mid(obs, "left_ear", "right_ear")
+        if nose is None or ear is None:
+            return math.nan
+        up = math.degrees(math.atan2(ear[1] - nose[1], FORWARD_SIGN * (nose[0] - ear[0])))
+        return sign * up
+
+    return signal
 
 
-def _lean(obs: Observation) -> float:
-    found = _points(obs)
-    return math.nan if found is None else found[1]
+def _arm_angle(*wrists: str) -> Callable[[Observation], float]:
+    """Elevation of the shoulder-to-wrist line: 0 hangs down, 90 reaches forward, 180 is up.
+
+    An angle rather than a wrist height, because a height changes slowly at both ends of the
+    swing and would make a raised arm look like a much shorter event than it is. Arms that go
+    a little past vertical read as slightly more than 180 instead of wrapping around.
+    """
+
+    def signal(obs: Observation) -> float:
+        torso, wrist = _torso(obs), _mid(obs, *wrists)
+        if torso is None or wrist is None:
+            return math.nan
+        shoulder = torso[0]
+        angle = math.degrees(
+            math.atan2(FORWARD_SIGN * (wrist[0] - shoulder[0]), wrist[1] - shoulder[1])
+        )
+        return angle + 360.0 if angle < -90.0 else angle
+
+    return signal
 
 
 SIGNALS: dict[str, Callable[[Observation], float]] = {
-    "gaze_left": _blend("eyeLookOutLeft", "eyeLookInRight"),
-    "head_turn_left": _yaw(YAW_SIGN_SUBJECT_LEFT),
-    "head_turn_right": _yaw(-YAW_SIGN_SUBJECT_LEFT),
-    "head_tilt_up": _pitch_up,
-    "smile": _blend("mouthSmileLeft", "mouthSmileRight"),
-    "surprise": _blend(
-        "browInnerUp",
-        "browOuterUpLeft",
-        "browOuterUpRight",
-        "jawOpen",
-        "eyeWideLeft",
-        "eyeWideRight",
-    ),  # fmt: skip
-    "brow_furrow": _blend("browDownLeft", "browDownRight"),
-    "eyes_close": _blend("eyeBlinkLeft", "eyeBlinkRight"),
-    "right_hand_raise": _hand_raise,
-    "right_hand_to_chest": _hand_to_chest,
-    "right_hand_point_right": _point_right,
-    "lean_forward": _lean,
+    "walk_forward": _travel(1.0),
+    "hop_forward": _travel(1.0),
+    "step_back": _travel(-1.0),
+    "step_up": _step_up,
+    "crouch": _crouch,
+    "bow": _bow,
+    "look_up": _head_pitch(1.0),
+    "head_down": _head_pitch(-1.0),
+    "arms_up": _arm_angle("left_wrist", "right_wrist"),
+    "arms_forward": _arm_angle("left_wrist", "right_wrist"),
+    "point_ahead": _arm_angle("right_wrist"),
 }
 assert set(SIGNALS) == set(ACTIONS), "every vocabulary action needs exactly one signal"
 

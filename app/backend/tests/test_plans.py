@@ -15,9 +15,9 @@ def test_vocabulary_lists_every_trained_action(client):
     sign_up(client)
     body = client.get("/api/plans/vocabulary").json()
     assert {action["id"] for action in body["actions"]} == set(ACTIONS)
-    assert body["max_events"] == 3 and "gaze" in body["regions"]
-    surprise = next(a for a in body["actions"] if a["id"] == "surprise")
-    assert surprise["conflicts_with"] == ["eyes_close"]
+    assert body["max_events"] == 3 and "travel" in body["regions"]
+    crouch = next(a for a in body["actions"] if a["id"] == "crouch")
+    assert crouch["conflicts_with"] == ["bow"]
 
 
 def test_validate_accepts_a_good_plan_and_explains_a_bad_one(client):
@@ -25,8 +25,8 @@ def test_validate_accepts_a_good_plan_and_explains_a_bad_one(client):
     good = {
         "source": "user",
         "events": [
-            {"order": 1, "action": "smile", "region": "expression"},
-            {"order": 2, "action": "right_hand_raise", "region": "right_arm"},
+            {"order": 1, "action": "hop_forward", "region": "travel"},
+            {"order": 2, "action": "arms_up", "region": "arms"},
         ],
     }
     assert client.post("/api/plans/validate", json=good).json() == {"valid": True, "issues": []}
@@ -40,6 +40,6 @@ def test_validate_accepts_a_good_plan_and_explains_a_bad_one(client):
 
 def test_preview_reports_that_the_interpreter_is_not_available(client):
     sign_up(client)
-    response = client.post("/api/plans/preview", json={"command_text": "Smile, then wave."})
+    response = client.post("/api/plans/preview", json={"command_text": "Jump, then cheer."})
     assert response.status_code == 501
     assert response.json()["error"]["code"] == "interpreter_unavailable"

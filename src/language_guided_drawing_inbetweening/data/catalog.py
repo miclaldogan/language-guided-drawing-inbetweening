@@ -121,6 +121,7 @@ class Pair(_Model):
     id: str = Field(pattern=PAIR_ID.pattern)
     title: Text
     story_en: str
+    story_tr: str
     held_out: bool
     end_state: Text
     variants: tuple[Variant, Variant]

@@ -43,7 +43,7 @@ def test_catalog_design(catalog):
     assert len(catalog.variants) == 20
     assert catalog.planned_clips == 600
     assert catalog.planned_windows == 1200
-    assert {p.id for p in catalog.pairs if p.held_out} == {"PR06", "PR08"}
+    assert {p.id for p in catalog.pairs if p.held_out} == {"PR09", "PR10"}
 
 
 def test_every_vocabulary_action_is_trained(catalog):
@@ -61,7 +61,7 @@ def test_each_action_appears_first_and_last_equally(catalog):
 def test_catalog_plans_are_scenario_plans(catalog):
     plan = catalog.variant("PR01-B").plan()
     assert plan.source is PlanSource.SCENARIO
-    assert plan.action_order == ("head_turn_left", "gaze_left")
+    assert plan.action_order == ("walk_forward", "look_up")
 
 
 def test_pair_with_identical_orders_is_rejected(raw):
@@ -73,16 +73,16 @@ def test_pair_with_identical_orders_is_rejected(raw):
 
 def test_pair_with_different_endpoints_is_rejected(raw):
     bad = copy.deepcopy(raw)
-    bad["pairs"][0]["variants"][1]["order"] = ["head_turn_left", "smile"]
+    bad["pairs"][0]["variants"][1]["order"] = ["walk_forward", "bow"]
     with pytest.raises(ValidationError, match="same actions"):
         Catalog.model_validate(bad)
 
 
 def test_held_out_pair_with_untrained_action_is_rejected(raw):
     bad = copy.deepcopy(raw)
-    pr10 = next(p for p in bad["pairs"] if p["id"] == "PR10")
-    pr10["held_out"] = True
-    bad["design"]["held_out_pairs"].append("PR10")
+    podium = next(p for p in bad["pairs"] if p["id"] == "PR04")  # the only pair with step_up
+    podium["held_out"] = True
+    bad["design"]["held_out_pairs"].append("PR04")
     with pytest.raises(ValidationError, match="untrained actions"):
         Catalog.model_validate(bad)
 
@@ -143,10 +143,8 @@ def window(plan, **overrides):
 MEASURED = MotionPlan(
     source=PlanSource.MEASURED,
     events=(
-        PlanEvent(
-            order=1, action="right_hand_point_right", region=Region.RIGHT_ARM, span=(0.1, 0.5)
-        ),
-        PlanEvent(order=2, action="head_turn_right", region=Region.HEAD, span=(0.5, 0.9)),
+        PlanEvent(order=1, action="crouch", region=Region.LEVEL, span=(0.1, 0.5)),
+        PlanEvent(order=2, action="point_ahead", region=Region.ARMS, span=(0.5, 0.9)),
     ),
 )
 
@@ -174,7 +172,7 @@ def split(**overrides):
             Split.VAL: ("PT07", "PT08"),
             Split.TEST: ("PT09", "PT10"),
         },
-        held_out_pairs=("PR06", "PR08"),
+        held_out_pairs=("PR09", "PR10"),
     )
     fields.update(overrides)
     return SplitManifest(**fields)

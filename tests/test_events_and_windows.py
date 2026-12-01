@@ -30,7 +30,7 @@ from pipeline_helpers import CATALOG, CONFIG
 
 PROCESSING = CATALOG.processing
 FPS = PROCESSING.sample_fps
-ORDER = ("gaze_left", "head_turn_left")
+ORDER = ("step_back", "arms_up")  # PR05-A: two one-beat actions
 
 
 def _detect(order=ORDER, expected=None, noise=0.0, min_raw_range=None, **timeline_args):
@@ -84,8 +84,8 @@ def test_measured_events_match_ground_truth(noise):
 
 
 def test_three_event_scenario():
-    order = CATALOG.variant("PR03-A").order if len(CATALOG.variant("PR03-A").order) == 3 else None
-    order = order or next(v.order for v in CATALOG.variants if len(v.order) == 3)
+    order = CATALOG.variant("PR08-A").order
+    assert len(order) == 3
     _, _, measured = _detect(order=order)
     assert [rep.order for rep in measured.repetitions] == [order, order]
 
@@ -106,19 +106,19 @@ def test_missing_repetition_and_unperformed_action_are_reported():
     stamps = np.arange(0, timeline.times_s[-1], 1 / FPS)
     signals = sample_signals(timeline, stamps)
     half = len(stamps) // 2
-    signals["head_turn_left"][half:] = [signals["head_turn_left"][0]] * (len(stamps) - half)
+    signals["arms_up"][half:] = [signals["arms_up"][0]] * (len(stamps) - half)
     kwargs = dict(min_event_s=0.4, simultaneous_s=0.2)
     measured = detect_events(signals, stamps, ORDER, 2, CONFIG.events, **kwargs)
     assert QualityFlag.WRONG_ACTION in measured.flags
-    assert "head_turn_left: 1" in measured.notes[0]
+    assert "arms_up: 1" in measured.notes[0]
     assert len(measured.repetitions) == 1  # the complete repetition is still usable
 
     rng = np.random.default_rng(0)
-    signals["head_turn_left"] = list(rng.normal(0, 0.2, len(stamps)))  # jitter, no real turn
+    signals["arms_up"] = list(rng.normal(0, 0.05, len(stamps)))  # jitter, arms never rise
     guarded = detect_events(
-        signals, stamps, ORDER, 2, CONFIG.events, min_raw_range={"head_turn_left": 10.0}, **kwargs
+        signals, stamps, ORDER, 2, CONFIG.events, min_raw_range={"arms_up": 0.8}, **kwargs
     )
-    assert guarded.repetitions == [] and "head_turn_left: 0" in guarded.notes[0]
+    assert guarded.repetitions == [] and "arms_up: 0" in guarded.notes[0]
 
 
 def test_missing_signal_and_detection_gaps():
@@ -126,10 +126,10 @@ def test_missing_signal_and_detection_gaps():
     stamps = np.arange(0, timeline.times_s[-1], 1 / FPS)
     signals = sample_signals(timeline, stamps)
     kwargs = dict(min_event_s=0.4, simultaneous_s=0.2)
-    only_gaze = {"gaze_left": signals["gaze_left"]}
-    assert detect_events(only_gaze, stamps, ORDER, 2, CONFIG.events, **kwargs).repetitions == []
+    only_travel = {"step_back": signals["step_back"]}
+    assert detect_events(only_travel, stamps, ORDER, 2, CONFIG.events, **kwargs).repetitions == []
 
-    signals["gaze_left"][5:8] = [float("nan")] * 3
+    signals["step_back"][5:8] = [float("nan")] * 3
     gappy = detect_events(signals, stamps, ORDER, 2, CONFIG.events, **kwargs)
     assert QualityFlag.FACE_NOT_DETECTED in gappy.flags and len(gappy.repetitions) == 2
 
@@ -171,13 +171,13 @@ def test_window_rejections():
 
     stamps = np.arange(0, 12, 1 / FPS)
     long_chain = Repetition(
-        1, [MeasuredEvent("gaze_left", 1.0, 2.5), MeasuredEvent("smile", 2.6, 4.2)]
+        1, [MeasuredEvent("step_back", 1.0, 2.5), MeasuredEvent("arms_up", 2.6, 4.2)]
     )
     rejected = select_window(long_chain, stamps, PROCESSING, CONFIG.windows)
     assert isinstance(rejected, WindowRejection) and "does not fit" in rejected.reason
 
     at_start = Repetition(
-        1, [MeasuredEvent("gaze_left", 0.05, 0.8), MeasuredEvent("smile", 0.9, 1.6)]
+        1, [MeasuredEvent("step_back", 0.05, 0.8), MeasuredEvent("arms_up", 0.9, 1.6)]
     )
     rejected = select_window(at_start, stamps, PROCESSING, CONFIG.windows)
     assert isinstance(rejected, WindowRejection)

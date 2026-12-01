@@ -58,6 +58,10 @@
           "title": "Story En",
           "type": "string"
         },
+        "story_tr": {
+          "title": "Story Tr",
+          "type": "string"
+        },
         "held_out": {
           "title": "Held Out",
           "type": "boolean"
@@ -84,6 +88,7 @@
         "id",
         "title",
         "story_en",
+        "story_tr",
         "held_out",
         "end_state",
         "variants"

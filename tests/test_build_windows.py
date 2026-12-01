@@ -31,8 +31,8 @@ SPLIT = freeze(
 )
 TRAIN, TEST = SPLIT.participants[Split.TRAIN][0], SPLIT.participants[Split.TEST][0]
 GOOD = f"{TRAIN}_PR01-A_T1"
-HELD_OUT_TRAIN = f"{TRAIN}_PR06-A_T1"
-HELD_OUT_TEST = f"{TEST}_PR06-B_T1"
+HELD_OUT_TRAIN = f"{TRAIN}_PR09-A_T1"
+HELD_OUT_TEST = f"{TEST}_PR09-B_T1"
 
 
 @pytest.fixture(scope="module")
@@ -63,7 +63,7 @@ def test_lineart_stage_writes_one_drawing_per_frame_and_a_report(dataset):
     frames = sorted(p.name for p in layout.frames(GOOD).glob("*.png"))
     drawings = sorted(p.name for p in layout.lineart(GOOD).glob("*.png"))
     assert frames == drawings and report.frames == len(frames)
-    assert 0.005 < report.ink_ratio_mean < 0.25
+    assert 0.003 < report.ink_ratio_mean < 0.25
     assert report.flicker_stabilized <= report.flicker_raw
     assert load_report(layout.lineart(GOOD)) == report
 

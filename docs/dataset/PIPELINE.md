@@ -29,7 +29,7 @@ python scripts/data/make_split.py --seed 20261114 --freeze
 python scripts/data/ingest_clips.py
 python scripts/data/extract_frames.py
 python scripts/data/make_lineart.py
-python scripts/data/extract_landmarks.py --face-model face_landmarker.task --pose-model pose_landmarker_heavy.task
+python scripts/data/extract_landmarks.py --pose-model pose_landmarker_heavy.task
 python scripts/data/build_windows.py
 python scripts/data/check_dataset.py
 ```
@@ -40,7 +40,7 @@ The split is drawn from participant ids, recorded sex and a seed, nothing else, 
 frozen before any clip is processed: 6 train, 2 validation, 2 test participants, each group
 balanced by sex. A frozen split carries a content hash; an edited file fails to load.
 
-Held-out order pairs (PR06, PR08) are evaluation material. Their clips from the two test
+Held-out order pairs (PR09, PR10) are evaluation material. Their clips from the two test
 participants become test windows. Their clips from train and validation participants are
 **left out entirely**: moving them into the test set would put the same person in training and
 test. Those 96 planned clips could therefore be skipped at recording time; that is a decision
@@ -77,10 +77,14 @@ Line drawings are **not anonymous**: a drawing of a face is still that person's 
 
 ### 4. Landmarks
 
-MediaPipe Face Landmarker (blendshapes, head transform) and Pose Landmarker run on the
-full-resolution source at the sampled timestamps (`landmarks` extra; model files are
-downloaded separately). One raw signal per action is then derived as proposed in the
-vocabulary, oriented so that larger means closer to the end state.
+MediaPipe Pose Landmarker runs on the full-resolution source at the sampled timestamps
+(`landmarks` extra; the model file is downloaded separately). The performer is filmed
+side-on, so each signal uses the midpoint of a left/right landmark pair and falls back to the
+visible side. One raw signal per action is derived as proposed in the vocabulary, oriented so
+that larger means closer to the end state: ankle position for travel, hip height for the
+crouch, torso inclination for the bow, the ear-to-nose line for the head, and the elevation
+angle of the arm. Angles are used for limbs because a wrist height changes slowly at both
+ends of a swing and would make the event look much shorter than it is.
 
 ### 5. Events and windows
 
@@ -113,8 +117,9 @@ python scripts/data/build_windows.py  --data-root /tmp/cue-synth
 python scripts/data/check_dataset.py  --data-root /tmp/cue-synth
 ```
 
-The synthetic session is a stick-figure puppet performing the catalog's scenarios on the
-metronome timeline, with exact ground-truth signals.
+The synthetic session is a stick-figure puppet, seen side-on, playing the catalog's scenes on
+the metronome timeline. It has a skeleton in stage metres, so its signals are computed by the
+pipeline's own signal definitions from its joints and the true event times are known exactly.
 
 The audit is expected to fail on this data with near-duplicate endpoints across groups: every
 synthetic participant is the same puppet. That is the check doing its job, and the reason a
@@ -128,21 +133,29 @@ Verified by the test suite, on synthetic clips:
 - Timestamp-true sampling, including a variable-frame-rate source compared frame against frame.
 - XDoG output and that stabilisation lowers the flicker score on noisy input without smearing
   clean input.
-- Event timing against known ground truth, and every rejection path.
+- Signal definitions against the puppet's skeleton: direction, units, and that no action of a
+  catalog scene disturbs the signal of another action in the same scene.
+- Event timing against known ground truth, including the three-event scene and the two-beat
+  walk, and every rejection path.
 - Window placement, plan validity, split balance, freezing, the held-out rule and the audit.
 
 Checked once by hand, not in the test suite:
 
-- The MediaPipe runner (MediaPipe 1.2.3) runs end to end and returns blendshapes and a 4x4
-  head transform. On a puppet clip the `gaze_left` signal correlated 0.99 with ground truth
-  and the mirrored definition -0.92, which supports the left/right convention for gaze.
-  Pose detection found nothing on the puppet.
+- The MediaPipe runner (MediaPipe 1.2.3, lite pose model) runs end to end on a clip. It finds
+  no body in the stick-figure puppet, so no landmark value has been checked yet.
+- The RAFT estimator (small model, CPU) returns flow of the same direction and size as
+  Farneback on puppet frames. The large model and GPU use are untried.
 
 Not verified, to be settled on the S0 pilot:
 
-- Whether the proposed signals separate events on real people, in particular gaze during a
-  head turn and the torso lean signal.
-- The sign conventions for head yaw and pitch (`signals.py`, two constants marked TODO).
+- Whether pose landmarks are reliable in profile, where the far arm and leg are hidden, and
+  whether the proposed signals separate events on real people.
+- Whether a real hop is slow enough: the feet travel only while airborne, about 0.3 s, which
+  is below the 0.4 s minimum event length. If it is rejected too often, the hop scenes
+  (PR03, PR09) need a slower leap or a different travel signal.
+- The staging assumption that forward is toward the right edge (`FORWARD_SIGN` in `signals.py`).
+- That head pitch, measured against the image and not against the torso, stays usable when
+  the performer is crouched.
 - Every threshold in `pipeline.v1.yaml`; all are starting values.
 - XDoG parameters on real skin, hair, clothing and lighting, and whether Farneback or RAFT
   gives steadier lines.

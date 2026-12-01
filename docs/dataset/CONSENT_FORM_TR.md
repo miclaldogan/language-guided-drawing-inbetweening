@@ -12,10 +12,10 @@ Cue: anahtar çizimler arasında, hareket sırası doğal dille yönlendirilen a
 
 ## Sizden ne isteniyor
 
-Bir masada otururken kısa hareket dizileri yapmanız istenecek: bakışı ve başı çevirmek,
-gülümsemek, şaşırmak, kaş çatmak, gözleri kapatmak, sağ eli kaldırmak, göğse koymak ya da
-sağı göstermek ve hafifçe öne eğilmek. Her dizi yaklaşık 10 saniye sürer ve bir metronom
-eşliğinde kaydedilir. Toplam 20 dizi, her biri 3 kez çekilecektir. Oturum yaklaşık
+Ayakta, kameraya yan durarak kısa hareket dizileri yapmanız istenecek: iki adım yürümek,
+öne sıçramak, geri adım atmak, alçak bir basamağa çıkmak, çömelmek, öne eğilmek, yukarı bakmak,
+başı öne eğmek, kolları kaldırmak ya da öne uzatmak ve ileriyi göstermek. Her dizi yaklaşık
+10-12 saniye sürer ve bir metronom eşliğinde kaydedilir. Tüm vücudunuz görünür. Toplam 20 dizi, her biri 3 kez çekilecektir. Oturum yaklaşık
 [45] dakika sürer. Ses kaydedilmez ya da kullanılmaz.
 
 ## Kayıtlar nasıl kullanılacak
@@ -23,7 +23,8 @@ eşliğinde kaydedilir. Toplam 20 dizi, her biri 3 kez çekilecektir. Oturum yak
 - Videolardan kareler çıkarılacak ve otomatik bir filtreyle çizgi çizime dönüştürülecektir.
 - Videolar, kareler ve çizimler bir yapay zekâ modelinin eğitilmesi ve değerlendirilmesi için
   kullanılacaktır.
-- **Çizgi çizim sizi anonim yapmaz.** Yüzünüz çizimde tanınabilir kalabilir.
+- **Çizgi çizim sizi anonim yapmaz.** Çekim yandan ve uzaktan yapılır, ama vücut yapınız,
+  saçınız ve duruşunuz çizimde tanınabilir kalabilir.
 - Eğitilen model, eğitim verisindeki kişilere benzeyen çizimler üretebilir. Bu olasılık
   düşük olsa da sıfır değildir.
 
@@ -62,7 +63,9 @@ alınır.
 - **Sınır:** verinizle daha önce eğitilmiş bir modelden verinizin etkisi tek başına
   çıkarılamaz. Geri çekilmeniz hâlinde o model yeniden eğitilir ya da kullanımdan kaldırılır;
   daha önce teslim edilmiş raporlar geri alınamaz.
-- Katılımın size doğrudan bir yararı ya da bilinen bir riski yoktur; ücret ödenmez.
+- Hareketler arasında sıçrama, derin çömelme ve basamağa çıkma vardır. Diz, bel ya da denge
+  sorununuz varsa lütfen çekimden önce söyleyin; istemediğiniz sahneyi yapmazsınız.
+- Katılımın size doğrudan bir yararı yoktur; ücret ödenmez.
 
 ## İletişim
 

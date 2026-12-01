@@ -1,10 +1,12 @@
 # Dataset capture protocol
 
 Status: **draft, not yet approved and not yet used.** No recording and no participant consent
-exists. The design (who, what, how many) is the [scenario catalog](SCENARIO_CATALOG.md); it
-changes the submitted proposal from 8 x 40 x 2 to 10 x 20 x 3 and needs the supervisor's
-approval. This document describes how a session is run so that its files pass through the
-[data pipeline](PIPELINE.md) unchanged.
+exists. The design (who, what, how many) is the [scenario catalog](SCENARIO_CATALOG.md). It
+changes the submitted proposal in two ways that need the supervisor's approval: 10 x 20 x 3
+instead of 8 x 40 x 2, and full-body side-on scenes instead of seated face, gaze and hand
+motions. This document describes how a session is run so that its files pass through the
+[data pipeline](PIPELINE.md) unchanged. The sheet handed to participants is
+[Cue_Cekim_Senaryolari_v1.pdf](Cue_Cekim_Senaryolari_v1.pdf).
 
 ## Before any recording
 
@@ -17,38 +19,63 @@ approval. This document describes how a session is run so that its files pass th
 5. The participant is added to `data/raw/participants.jsonl` (id, sex, consent reference,
    consent scope). The split is drawn and frozen from this file before any clip is processed.
 
-## Set-up
+## Stage
+
+The performer is filmed from the side, like a character in a side-scrolling animation. They
+stand in profile and move along one line parallel to the camera. "Forward" is the way they
+face, toward the right edge of the frame, so nobody has to think about left and right.
+
+```text
+   wall with target T (2.2 m high) ->|
+                                     |
+   MB    M0      M1      M2          |      marks on the floor, along the walking line
+   |-50--|--60---|--60---|                  distances in cm; the box stands on M1 for one scene
+         ^ start, facing ->
+
+                   camera, 4 m from the line, lens 1.2 m above the floor
+```
 
 | Item | Value |
 | --- | --- |
-| Camera | Phone rear camera or camera on a tripod, landscape, **mirroring off**, exposure and focus locked |
-| Recording | 1920x1080, 30 FPS, about 10 s per clip |
-| Framing | Top of the head to just below the table edge, camera at eye height about 1.2 m away, free space beside both shoulders; face at least a third of the frame height |
-| Background and light | Plain wall, even frontal light, no window behind the participant, no other people or name tags in view |
-| Neutral pose | Sitting upright, forearms on the table, hands visible, relaxed face, looking into the lens |
-| Targets | Stickers L1, L2, R1, U1 placed as in the catalog |
-| Tempo | Metronome at 75 BPM (one beat = 0.8 s), audible to the participant |
+| Room | About 5 m wide and 5 m deep of clear floor, plain wall behind the walking line |
+| Camera | Phone rear camera (main lens, not ultra-wide) or camera on a tripod, landscape, **mirroring off**, exposure and focus locked |
+| Recording | 1920x1080, 30 FPS, 10 to 12 s per clip |
+| Framing | The frame shows about 4.5 m of floor width and 2.6 m of height: the floor line, the whole performer with arms raised while standing on the box, MB on the left and an arm's length of space ahead of M2 |
+| Light | Even light from the camera side, no window behind the performer, no other people or name tags in view |
+| Clothing | Close-fitting, plain, contrasting with the wall; no skirts, scarves or loose sleeves that hide knees and elbows; hair tied back |
+| Marks | Tape at MB, M0, M1, M2; sticker T on the wall ahead at 2.2 m |
+| Prop | One sturdy non-slip step or box, about 20 cm high, placed on M1 for the Podium scene only |
+| Tempo | Metronome at 75 BPM (one beat = 0.8 s), audible to the performer |
 
 The model frame is 8:5 and is cut from the centre of the 16:9 recording, so about 5 % of the
-picture is lost on each side. Keep raised and pointing hands inside the central 90 %.
+picture is lost on each side. Check MB and the reach ahead of M2 against the cropped frame.
+
+## Safety
+
+The scenes include a two-footed hop, a deep squat, a step back without looking and a step up
+onto a box. Use a dry non-slip floor and flat shoes or bare feet, keep the space behind MB
+clear, and fix the box so it cannot slide. Ask about knee, back and balance problems before
+the session; anyone may skip a scene, and a skipped scene is simply not recorded.
 
 ## One clip
 
-One clip is one participant, one scenario, one take. The scenario is performed **twice**:
+One clip is one participant, one scene version, one take. The scene is played **twice**:
 
-1 beat neutral · 1 beat per event, in the scripted order · 1 beat holding the end pose ·
-2 beats back to neutral · repeat.
+1 beat neutral · the actions in the scripted order · 1 beat holding the end pose · 2 beats
+back to M0 and neutral · repeat.
 
-- Each event fills its whole beat. Events faster than about half a beat cannot be shown at
+- Each action fills one beat; walking fills two (one step on each beat, feet together on the
+  second). An action finishes before the next begins; there is no pause between them.
+- Spread each action over its whole beat. The hop is the fastest: sink, jump, land and settle
+  within the beat. Actions that are over in less than about half a beat cannot be shown at
   the model's 5 FPS and will be rejected.
-- One event finishes before the next begins; there is no pause between them.
-- Left and right are always the participant's own.
-- The operator reads the Turkish direction from the catalog, lets the participant rehearse
-  once, then records three takes.
+- The operator reads the Turkish direction from the catalog, shows the two versions of the
+  pair side by side so the difference is clear, lets the participant rehearse once, then
+  records three takes.
 
-Reject and re-record on the spot when the participant performs the other order of the pair,
-loses a hand out of frame, laughs or speaks, looks at the operator, or the end pose is not
-held for a full beat.
+Reject and re-record on the spot when the participant plays the other version of the pair,
+overshoots or misses a mark, turns toward the camera, laughs or speaks, or does not hold the
+end pose for a full beat.
 
 ## Files
 
@@ -77,7 +104,7 @@ every repetition they drop.
 
 | Stage | Clips | Purpose |
 | --- | --- | --- |
-| S0 | about 60 (2 participants, all 20 scenarios, 1 to 2 takes) | Validate this protocol, the landmark signals and the pipeline thresholds |
+| S0 | about 60 (2 participants, all 20 scenarios, 1 to 2 takes) | Validate this protocol, the pose signals, the pipeline thresholds and whether the hop is slow enough to keep |
 | S1 | about 220, including both test participants completely | Pilot statistics; test set is final from here on |
 | S2 | 600 in total (lower bound 400) | Training set |
 

@@ -65,12 +65,11 @@
     "Region": {
       "description": "Body regions; a plan may contain at most one event per region.",
       "enum": [
-        "gaze",
+        "travel",
+        "level",
+        "torso",
         "head",
-        "expression",
-        "eyelids",
-        "right_arm",
-        "torso"
+        "arms"
       ],
       "title": "Region",
       "type": "string"

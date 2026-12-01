@@ -1,6 +1,6 @@
 """Create a synthetic recording session to try the pipeline without participants.
 
-python scripts/data/make_synthetic_session.py --data-root /tmp/cue-synth [--scenarios PR01-A PR06-B]
+python scripts/data/make_synthetic_session.py --data-root /tmp/cue-synth [--scenarios PR01-A PR09-B]
 
 Writes puppet videos, their ground-truth signals and a made-up participant registry in the
 layout the real stages expect. Never point this at a data root that holds real recordings.
@@ -26,7 +26,7 @@ from _common import parser, setup
 
 def main() -> int:
     p = parser(__doc__)
-    p.add_argument("--scenarios", nargs="+", default=["PR01-A", "PR01-B", "PR06-A", "PR06-B"])
+    p.add_argument("--scenarios", nargs="+", default=["PR01-A", "PR01-B", "PR09-A", "PR09-B"])
     p.add_argument("--takes", type=int, default=1)
     p.add_argument("--noise", type=float, default=0.01)
     args = p.parse_args()

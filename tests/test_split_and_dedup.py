@@ -40,7 +40,7 @@ def test_split_is_disjoint_complete_and_balanced_by_sex():
     for members in manifest.participants.values():
         women = sum(sex[pid] is Sex.FEMALE for pid in members)
         assert women * 2 == len(members)
-    assert manifest.held_out_pairs == ("PR06", "PR08")
+    assert manifest.held_out_pairs == ("PR09", "PR10")
 
 
 def test_split_depends_only_on_the_seed():
@@ -82,9 +82,9 @@ def test_held_out_pairs_are_test_only_and_never_trained():
     train, val, test = (manifest.participants[s][0] for s in (Split.TRAIN, Split.VAL, Split.TEST))
     assert window_split(manifest, train, "PR01-A") is Split.TRAIN
     assert window_split(manifest, val, "PR01-B") is Split.VAL
-    assert window_split(manifest, test, "PR06-A") is Split.TEST
-    assert window_split(manifest, train, "PR06-A") is None
-    assert window_split(manifest, val, "PR08-B") is None
+    assert window_split(manifest, test, "PR09-A") is Split.TEST
+    assert window_split(manifest, train, "PR09-A") is None
+    assert window_split(manifest, val, "PR10-B") is None
     assert window_split(manifest, "PT99", "PR01-A") is None
     assert split_of(manifest, "PT99") is None
 
@@ -94,8 +94,8 @@ def _window(participant: str, scenario: str, split: Split) -> WindowRecord:
     plan = MotionPlan(
         source=PlanSource.MEASURED,
         events=(
-            PlanEvent(order=1, action="gaze_left", region="gaze", span=(0.2, 0.4)),
-            PlanEvent(order=2, action="head_turn_left", region="head", span=(0.5, 0.7)),
+            PlanEvent(order=1, action="look_up", region="head", span=(0.2, 0.4)),
+            PlanEvent(order=2, action="walk_forward", region="travel", span=(0.5, 0.7)),
         ),
     )
     return WindowRecord(
@@ -109,11 +109,11 @@ def _window(participant: str, scenario: str, split: Split) -> WindowRecord:
 def test_leakage_report_finds_wrong_groups_and_forbidden_windows():
     manifest = _split()
     train, test = manifest.participants[Split.TRAIN][0], manifest.participants[Split.TEST][0]
-    clean = [_window(train, "PR01-A", Split.TRAIN), _window(test, "PR06-A", Split.TEST)]
+    clean = [_window(train, "PR01-A", Split.TRAIN), _window(test, "PR09-A", Split.TEST)]
     assert leakage_report(clean, manifest) == []
     dirty = [
         _window(test, "PR01-A", Split.TRAIN),
-        _window(train, "PR06-A", Split.TEST),
+        _window(train, "PR09-A", Split.TEST),
     ]
     report = leakage_report(dirty, manifest)
     assert "is train, split says test" in report[0]
@@ -122,7 +122,7 @@ def test_leakage_report_finds_wrong_groups_and_forbidden_windows():
 
 def test_dhash_separates_poses_and_tolerates_noise():
     neutral = render_frame({}, 512, 320)
-    turned = render_frame({"head_turn_left": 1.0, "right_hand_raise": 1.0}, 512, 320)
+    turned = render_frame({"walk_forward": 1.0, "arms_up": 1.0}, 512, 320)
     rng = np.random.default_rng(0)
     noisy = np.clip(neutral.astype(int) + rng.integers(-6, 7, neutral.shape), 0, 255).astype(
         np.uint8

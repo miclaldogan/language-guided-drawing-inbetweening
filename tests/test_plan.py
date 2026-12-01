@@ -26,12 +26,12 @@ def codes(p, **kwargs):
     return {issue.code for issue in validate_plan(p, **kwargs)}
 
 
-EYE_LEAD = plan(ev(1, "gaze_left", Region.GAZE), ev(2, "head_turn_left", Region.HEAD))
+NOTICING = plan(ev(1, "look_up", Region.HEAD), ev(2, "walk_forward", Region.TRAVEL))
 
 
 def test_valid_plan_has_no_issues():
-    assert validate_plan(EYE_LEAD) == []
-    assert EYE_LEAD.action_order == ("gaze_left", "head_turn_left")
+    assert validate_plan(NOTICING) == []
+    assert NOTICING.action_order == ("look_up", "walk_forward")
 
 
 def test_empty_plan_rejected_for_users_but_allowed_as_control():
@@ -42,18 +42,18 @@ def test_empty_plan_rejected_for_users_but_allowed_as_control():
 @pytest.mark.parametrize(
     ("events", "expected"),
     [
-        ([ev(1, "gaze_right", Region.GAZE)], IssueCode.UNKNOWN_ACTION),
-        ([ev(1, "smile", Region.HEAD)], IssueCode.REGION_MISMATCH),
+        ([ev(1, "moonwalk", Region.TRAVEL)], IssueCode.UNKNOWN_ACTION),
+        ([ev(1, "bow", Region.HEAD)], IssueCode.REGION_MISMATCH),
         (
-            [ev(1, "head_turn_left", Region.HEAD), ev(2, "head_turn_right", Region.HEAD)],
+            [ev(1, "look_up", Region.HEAD), ev(2, "head_down", Region.HEAD)],
             IssueCode.DUPLICATE_REGION,
         ),
         (
-            [ev(2, "smile", Region.EXPRESSION), ev(1, "head_turn_left", Region.HEAD)],
+            [ev(2, "bow", Region.TORSO), ev(1, "look_up", Region.HEAD)],
             IssueCode.ORDER_SEQUENCE,
         ),
         (
-            [ev(1, "surprise", Region.EXPRESSION), ev(2, "eyes_close", Region.EYELIDS)],
+            [ev(1, "crouch", Region.LEVEL), ev(2, "bow", Region.TORSO)],
             IssueCode.CONFLICTING_ACTIONS,
         ),
     ],
@@ -63,7 +63,7 @@ def test_semantic_rules(events, expected):
 
 
 def test_conflict_reported_once():
-    p = plan(ev(1, "surprise", Region.EXPRESSION), ev(2, "eyes_close", Region.EYELIDS))
+    p = plan(ev(1, "crouch", Region.LEVEL), ev(2, "bow", Region.TORSO))
     found = [i for i in validate_plan(p) if i.code is IssueCode.CONFLICTING_ACTIONS]
     assert len(found) == 1
 
@@ -79,16 +79,16 @@ def test_conflict_reported_once():
 )
 def test_span_rules(spans, expected):
     p = plan(
-        ev(1, "gaze_left", Region.GAZE, spans[0]),
-        ev(2, "head_turn_left", Region.HEAD, spans[1]),
+        ev(1, "look_up", Region.HEAD, spans[0]),
+        ev(2, "walk_forward", Region.TRAVEL, spans[1]),
     )
     assert expected in codes(p)
 
 
 def test_overlapping_spans_with_ordered_starts_are_allowed():
     p = plan(
-        ev(1, "gaze_left", Region.GAZE, (0.1, 0.5)),
-        ev(2, "head_turn_left", Region.HEAD, (0.4, 0.9)),
+        ev(1, "look_up", Region.HEAD, (0.1, 0.5)),
+        ev(2, "walk_forward", Region.TRAVEL, (0.4, 0.9)),
     )
     assert validate_plan(p) == []
 
@@ -97,26 +97,26 @@ def test_schema_rejects_extra_fields_and_too_many_events():
     with pytest.raises(ValidationError):
         MotionPlan.model_validate({"source": "user", "events": [], "speed": "fast"})
     with pytest.raises(ValidationError):
-        plan(*[ev(1, "smile", Region.EXPRESSION)] * 4)
+        plan(*[ev(1, "bow", Region.TORSO)] * 4)
 
 
 def test_progress_curves_follow_order_and_reach_end_state():
-    curves = render_progress(EYE_LEAD)
+    curves = render_progress(NOTICING)
     assert list(curves) == list(REGION_ORDER)
-    gaze, head = curves[Region.GAZE], curves[Region.HEAD]
-    assert gaze[0] == head[0] == 0.0 and gaze[-1] == head[-1] == 1.0
+    head, travel = curves[Region.HEAD], curves[Region.TRAVEL]
+    assert head[0] == travel[0] == 0.0 and head[-1] == travel[-1] == 1.0
     first_move = lambda c: next(i for i, v in enumerate(c) if v > 0)  # noqa: E731
-    assert first_move(gaze) < first_move(head)
-    assert all(b >= a for a, b in zip(gaze, gaze[1:], strict=False))
+    assert first_move(head) < first_move(travel)
+    assert all(b >= a for a, b in zip(head, head[1:], strict=False))
     assert curves[Region.TORSO] == [0.0] * 16
 
 
 def test_progress_uses_measured_spans():
     p = plan(
-        ev(1, "smile", Region.EXPRESSION, (0.0, 0.2)),
-        ev(2, "right_hand_raise", Region.RIGHT_ARM, (0.6, 1.0)),
+        ev(1, "bow", Region.TORSO, (0.0, 0.2)),
+        ev(2, "arms_up", Region.ARMS, (0.6, 1.0)),
         source=PlanSource.MEASURED,
     )
     curves = render_progress(p, num_frames=11)
-    assert curves[Region.EXPRESSION][2] == 1.0
-    assert curves[Region.RIGHT_ARM][6] == 0.0
+    assert curves[Region.TORSO][2] == 1.0
+    assert curves[Region.ARMS][6] == 0.0

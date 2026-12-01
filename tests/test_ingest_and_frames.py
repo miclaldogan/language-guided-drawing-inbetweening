@@ -40,7 +40,7 @@ def test_probe_reports_container_facts(raw):
     info = probe_video(raw / "session-test" / "PT01_PR01-A_T1.mp4")
     assert (info.width, info.height, info.fps_nominal) == (640, 360, 30.0)
     assert info.variable_frame_rate is False and info.rotation_deg == 0
-    assert 9.5 < info.duration_s < 10.5  # two repetitions of a two-event scenario at 75 BPM
+    assert 11.0 < info.duration_s < 12.0  # two repetitions: walking takes two beats
 
 
 def test_probe_rejects_non_video(tmp_path):
