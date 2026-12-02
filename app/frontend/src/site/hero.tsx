@@ -93,7 +93,7 @@ export function Hero() {
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <a
-                href="/studio/app.html#s2"
+                href="/app"
                 className="group inline-flex h-12 items-center gap-2 rounded-full bg-pink px-6 font-semibold text-[#160a10] transition-transform duration-150 ease-out active:scale-[0.97]"
               >
                 Open the studio

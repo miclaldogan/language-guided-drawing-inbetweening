@@ -1,0 +1,89 @@
+/* What v11 did not draw: overview, drawings, account, the sketch pad and the plan editor. */
+.studio {
+  a.btn { line-height: 1; }
+  img { object-fit: contain; }
+  .job__thumb img, .drawing img, .screen img, .screen video { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .job__thumb--dim img { opacity: 0.4; }
+  .shell { position: relative; }
+  .sheet:focus { outline: none; }
+  .skip { position: absolute; left: 8px; top: -60px; z-index: 70; background: var(--text); color: #fff; padding: 8px 12px; border-radius: 6px; }
+  .skip:focus { top: 8px; }
+  .auth__form form, .auth__box { width: min(400px, 100%); }
+  .auth__brand .brand { display: inline-flex; align-self: flex-start; }
+  .auth__strip img { width: 100%; height: 100%; object-fit: cover; }
+  .auth__row { display: flex; justify-content: space-between; align-items: baseline; }
+  .auth__row a, .textlink { color: var(--text); font-weight: 500; font-size: 13px; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .rules li.is-ok { color: var(--positive); }
+  .rules li.is-ok::before { background: var(--positive); }
+  .ok { background: var(--pill-pos-bg); color: var(--pill-pos-ink); }
+
+  .figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: var(--radius-card); margin-bottom: 32px; }
+  .figures a { padding: 16px 18px; text-decoration: none; border-left: 1px solid var(--border); display: block; }
+  .figures a:first-child { border-left: 0; }
+  .figures b { display: block; font-size: var(--fs-kpi); font-weight: 400; letter-spacing: -0.02em; line-height: 1.2; }
+  .figures span { color: var(--muted); }
+  .sec { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 12px; }
+  .sec h2 { font-size: var(--fs-section); font-weight: 600; }
+  .sec a { font-weight: 500; color: var(--text); }
+  .block + .block { margin-top: 36px; }
+
+  .tools { display: flex; gap: 8px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+  .tools .input { max-width: 280px; height: 34px; font-size: 14px; }
+  .filter { display: inline-flex; gap: 2px; background: var(--raised); border-radius: 8px; padding: 3px; }
+  .filter button { border: 0; background: none; height: 28px; padding: 0 10px; border-radius: 6px; cursor: pointer; color: var(--muted); }
+  .filter button[aria-pressed="true"] { background: #fff; color: var(--text); font-weight: 500; box-shadow: 0 0 0 1px var(--border); }
+  .draws { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--gap) 20px; }
+  .draw { position: relative; }
+  .draw__name { font-weight: 500; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .draw__meta { color: var(--muted); font-size: 13px; }
+  .draw__cap { padding: 9px 2px 0; }
+  .draw__acts { display: flex; gap: 2px; margin: 4px 0 0 -10px; }
+  .draw__acts .btn { height: 30px; padding: 0 10px; font-size: 13px; }
+  button.drawing { width: 100%; padding: 0; cursor: pointer; display: block; }
+  button.drawing:hover { border-color: var(--control); }
+  .menu button.is-plain { color: var(--text); }
+
+  .dialog--wide { width: min(860px, 100%); max-height: 88vh; overflow: auto; }
+  .dialog .field { margin-top: 14px; }
+  .picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin-top: 16px; }
+
+  .pad { display: grid; gap: 12px; margin-top: 14px; }
+  .pad__page { position: relative; aspect-ratio: 8 / 5; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; }
+  .pad__page img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.22; pointer-events: none; }
+  .pad__page canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+  .pad__bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .pad__bar input[type="range"] { accent-color: var(--accent); width: 110px; }
+  .slot__alt { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+
+  .steps { display: grid; gap: 8px; }
+  .steps li { display: flex; align-items: center; gap: 10px; background: var(--accent-tint); border-radius: 8px; padding: 8px 8px 8px 10px; }
+  .steps li > span:nth-child(2) { flex: 1; min-width: 0; }
+  .steps small { display: block; color: #7a3a55; font-size: 12.5px; }
+  .acts { display: grid; gap: 10px; margin-top: 16px; }
+  .acts__row { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; align-items: baseline; }
+  .acts__row > span { color: var(--muted); font-size: 13px; }
+  .chip:disabled { opacity: 0.4; cursor: not-allowed; }
+  .form { display: grid; gap: 16px; max-width: 420px; }
+  .twocol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; }
+  .twocol .card + .card { margin-top: 0; }
+  .genstage .drawing { aspect-ratio: 8 / 5; }
+  .scrubber button { min-width: 0; }
+  .boot { min-height: 100vh; display: grid; place-items: center; color: var(--muted); }
+
+  @media (max-width: 760px) {
+    .figures, .twocol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .twocol { grid-template-columns: minmax(0, 1fr); }
+    .figures a:nth-child(3) { border-left: 0; }
+    .figures a:nth-child(n + 3) { border-top: 1px solid var(--border); }
+    .draws { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
+    .btn { min-height: 40px; }
+    .nav a { height: 44px; }
+    .sheet__in, .bpanels { padding-bottom: 32px; }
+    .draw__acts { flex-wrap: wrap; }
+  }
+}
+.studio dialog.dialog { border: 0; padding: 0; margin: auto; color: var(--text); }
+.studio dialog.dialog::backdrop { background: rgba(21, 17, 26, 0.36); }
+.studio .dialog__in { padding: 20px; }
+.studio .toast { animation: toast-in 200ms var(--ease-out); }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }

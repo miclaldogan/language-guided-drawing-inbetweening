@@ -16,7 +16,7 @@ export function Header() {
           <a href="#cue-sheet" className="hidden rounded-full px-4 py-2 text-sm text-chalk/80 transition-colors hover:bg-chalk/10 hover:text-chalk sm:block">Try it</a>
           <a href="#hands" className="hidden rounded-full px-4 py-2 text-sm text-chalk/80 transition-colors hover:bg-chalk/10 hover:text-chalk sm:block">Hands</a>
           <a href="#research" className="hidden rounded-full px-4 py-2 text-sm text-chalk/80 transition-colors hover:bg-chalk/10 hover:text-chalk sm:block">Research</a>
-          <a href="/studio/app.html#s1" className="inline-flex items-center gap-1 rounded-full bg-chalk px-4 py-2 text-sm font-semibold text-ink transition-transform duration-150 active:scale-[0.97]">
+          <a href="/login" className="inline-flex items-center gap-1 rounded-full bg-chalk px-4 py-2 text-sm font-semibold text-ink transition-transform duration-150 active:scale-[0.97]">
             Studio <ArrowUpRight className="size-3.5" />
           </a>
         </div>

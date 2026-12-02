@@ -176,12 +176,17 @@ export function History() {
 
 /* ---------- where the research stands ---------- */
 const WEEKS = [
-  ["1", "Requirements, architecture, AI pipeline", "Reviewed"],
-  ["2", "Mockups, database design, capture protocol", "This site"],
-  ["3", "Pilot dataset, held-out split, first baseline", "Next"],
-  ["4–6", "API, database, model service, 2–3 experiments", "Planned"],
-  ["7", "End to end: drawings and a sentence in, frames out", "Planned"],
-  ["8–10", "Deployment, tests, held-out evaluation", "Planned"],
+  ["0", "Topic and proposal", "Done"],
+  ["1", "Use cases, architecture, flows, AI pipeline", "Done"],
+  ["2", "Mockup, database design", "Partly"],
+  ["3", "Pilot data, held-out split, first baseline", "Partly"],
+  ["4", "API, migrations, accounts", "Done"],
+  ["5", "Studio on the API, 2–3 AI experiments", "Now"],
+  ["6", "Model as a service, error analysis", "Planned"],
+  ["7", "MVP, end to end", "Planned"],
+  ["8", "Deployment", "Planned"],
+  ["9", "Stress tests, security", "Planned"],
+  ["10", "Final report and demo", "Planned"],
 ]
 export function Research() {
   return (
@@ -199,10 +204,10 @@ export function Research() {
         <Rise delay={0.1} className="lg:col-span-6 lg:col-start-7">
           <ol className="divide-y divide-chalk/10 rounded-2xl bg-night-2 ring-1 ring-chalk/10">
             {WEEKS.map(([w, t, s]) => (
-              <li key={w} className={`grid grid-cols-[4.5rem_1fr_auto] items-center gap-4 px-5 py-4 ${s === "This site" ? "bg-pink/10" : ""}`}>
+              <li key={w} className={`grid grid-cols-[4.5rem_1fr_auto] items-center gap-4 px-5 py-3 ${s === "Now" ? "bg-pink/10" : ""}`}>
                 <span className="text-right text-sm tabular-nums text-chalk/50">Week {w}</span>
                 <span className="text-chalk/90">{t}</span>
-                <span className={`rounded-full px-3 py-1 text-xs font-medium ${s === "Reviewed" ? "bg-mint/15 text-mint" : s === "This site" ? "bg-pink text-[#160a10]" : "bg-chalk/10 text-chalk/70"}`}>{s}</span>
+                <span className={`rounded-full px-3 py-1 text-xs font-medium ${s === "Done" ? "bg-mint/15 text-mint" : s === "Now" ? "bg-pink text-[#160a10]" : "bg-chalk/10 text-chalk/70"}`}>{s}</span>
               </li>
             ))}
           </ol>
@@ -219,7 +224,7 @@ export function Closing() {
       <div className="mx-auto grid max-w-[1600px] items-center gap-10 md:grid-cols-[1fr_auto]">
         <div>
           <h2 id="close-title" className="font-heading text-[clamp(3rem,1.6rem+6vw,8.5rem)] font-[780] leading-[0.85] tracking-[-0.05em]">Bring two<br />drawings.</h2>
-          <a href="/studio/app.html#s2" className="group mt-10 inline-flex h-14 items-center gap-3 rounded-full bg-[#160a10] px-7 text-lg font-semibold text-pink transition-transform duration-150 active:scale-[0.97]">
+          <a href="/app" className="group mt-10 inline-flex h-14 items-center gap-3 rounded-full bg-[#160a10] px-7 text-lg font-semibold text-pink transition-transform duration-150 active:scale-[0.97]">
             Open the studio <ArrowUpRight className="size-5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </a>
         </div>
@@ -249,7 +254,7 @@ export function Footer() {
         <div className="mt-10 grid gap-8 text-sm text-chalk/60 md:grid-cols-4">
           <p className="text-base text-chalk/80">Language-guided drawing inbetweening. A university AI engineering design project.</p>
           <ul className="space-y-1.5">
-            <li><a className="hover:text-pink" href="/studio/app.html#s2">Studio mockup</a></li>
+            <li><a className="hover:text-pink" href="/app">Studio</a></li>
             <li><a className="hover:text-pink" href="https://github.com/miclaldogan/language-guided-drawing-inbetweening">Source on GitHub</a></li>
             <li><a className="hover:text-pink" href="#cue-sheet">Try a sentence</a></li>
           </ul>

@@ -1,6 +1,6 @@
 # Cue — front end
 
-The public site for Cue, and the base for the studio app. It is built with Vite, React 19, TypeScript, Tailwind CSS v4 and shadcn/ui (`components.json`, components in `src/components/ui`).
+The public site for Cue (`/`) and the studio app (`/login`, `/register`, `/forgot-password`, `/app/...`, code in `src/studio`). The studio needs the API: `app/backend/dev/run_local.sh` starts everything. It is built with Vite, React 19, TypeScript, Tailwind CSS v4 and shadcn/ui (`components.json`, components in `src/components/ui`).
 
 ```bash
 npm install
