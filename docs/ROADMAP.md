@@ -1,6 +1,8 @@
 # Ten-week roadmap
 
-All weeks are planned relative to the course start date (TODO). Milestones depend on consent, compute, and pilot feasibility. The long-term dataset target is not a ten-week completion promise. This repository initializes the foundation only.
+The official course calendar with the status of every deliverable is in [PROJE_TAKVIMI.md](PROJE_TAKVIMI.md). Where the two differ, the calendar wins.
+
+All weeks are planned relative to the course start date (TODO). Milestones depend on consent, compute, and pilot feasibility. The long-term dataset target is not a ten-week completion promise.
 
 | Phase | Week | Planned work | Reviewable outcome |
 | --- | --- | --- | --- |
