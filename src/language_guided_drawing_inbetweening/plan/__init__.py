@@ -1,5 +1,6 @@
 """Motion plan: controlled vocabulary, schema v1, validator and progress rendering."""
 
+from .interpret import Interpretation, interpret
 from .progress import default_spans, render_progress
 from .schema import (
     MAX_EVENTS,
@@ -23,6 +24,7 @@ __all__ = [
     "SCHEMA_VERSION",
     "WINDOW_FRAMES",
     "Action",
+    "Interpretation",
     "Issue",
     "IssueCode",
     "MotionPlan",
@@ -30,6 +32,7 @@ __all__ = [
     "PlanSource",
     "Region",
     "default_spans",
+    "interpret",
     "render_progress",
     "validate_plan",
 ]
