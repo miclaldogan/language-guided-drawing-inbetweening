@@ -7,8 +7,12 @@ Interactive API reference: ``/api/docs`` (Swagger UI) and ``/api/openapi.json``.
 
 from __future__ import annotations
 
+import json
+import logging
+import time
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
@@ -17,11 +21,13 @@ from .config import Settings, get_settings
 from .db import create_pool
 from .errors import install_error_handlers
 from .media import LocalMediaStore, MediaStore
-from .routers import assets, auth, health, jobs, plans
+from .routers import account, assets, auth, health, jobs, oauth, plans, projects, security
 from .schemas import ErrorResponse
+from .vault import Vault
 
+log = logging.getLogger("cue.http")
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
-_ERRORS = {code: {"model": ErrorResponse} for code in (401, 404, 409, 413, 422, 429, 500, 501)}
+_ERRORS = {code: {"model": ErrorResponse} for code in (401, 403, 404, 409, 413, 422, 429, 500, 501)}
 
 
 def create_app(settings: Settings | None = None, store: MediaStore | None = None) -> FastAPI:
@@ -29,11 +35,13 @@ def create_app(settings: Settings | None = None, store: MediaStore | None = None
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        app.state.vault = Vault(settings)  # refuses to start without a key
         app.state.pool.open()
         try:
             yield
         finally:
             app.state.pool.close()
+            app.state.http.close()
 
     prefix = settings.api_prefix
     app = FastAPI(
@@ -47,6 +55,7 @@ def create_app(settings: Settings | None = None, store: MediaStore | None = None
     )
     app.state.settings = settings
     app.state.pool = create_pool(settings)
+    app.state.http = httpx.Client(timeout=15)
     app.state.store = store or LocalMediaStore(settings.media_root)
 
     install_error_handlers(app)
@@ -69,7 +78,10 @@ def create_app(settings: Settings | None = None, store: MediaStore | None = None
                 )
             length = request.headers.get("content-length", "0")
             # Multipart framing adds a little to the file itself.
-            if length.isdigit() and int(length) > settings.upload_max_bytes + 64 * 1024:
+            project = request.url.path.startswith(f"{prefix}/projects/")
+            allowed = settings.project_max_bytes if project else 0
+            allowed += settings.upload_max_bytes + 64 * 1024
+            if length.isdigit() and int(length) > allowed:
                 return JSONResponse(
                     {
                         "error": {
@@ -80,9 +92,18 @@ def create_app(settings: Settings | None = None, store: MediaStore | None = None
                     },
                     status_code=413,
                 )
-        return await call_next(request)
+        started = time.perf_counter()
+        response = await call_next(request)
+        # Route template, not the path: no identifiers, query strings or addresses in the log.
+        route = getattr(request.scope.get("route"), "path", "-")
+        elapsed = round((time.perf_counter() - started) * 1000)
+        fields = {"method": request.method, "route": route, "status": response.status_code}
+        log.info(json.dumps(fields | {"ms": elapsed}))
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        return response
 
-    for module in (auth, assets, plans, jobs, health):
+    for module in (auth, oauth, security, account, assets, projects, plans, jobs, health):
         app.include_router(module.router, prefix=prefix, responses=_ERRORS)
     return app
 

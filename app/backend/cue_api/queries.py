@@ -6,13 +6,13 @@ and can precede a concurrent writer's value (finding F-01).
 
 INSERT_USER = """
 INSERT INTO app_user (email, password_hash, display_name) VALUES (%s, %s, %s)
-RETURNING id, email, display_name
+RETURNING id, email
 """
-USER_BY_EMAIL = "SELECT id, email, display_name, password_hash FROM app_user WHERE email = %s"
+USER_BY_EMAIL = "SELECT id, email, password_hash FROM app_user WHERE email = %s"
 PASSWORD_HASH = "SELECT password_hash FROM app_user WHERE id = %s"
 SET_PASSWORD = "UPDATE app_user SET password_hash = %s WHERE id = %s"
 SET_DISPLAY_NAME = """
-UPDATE app_user SET display_name = %s WHERE id = %s RETURNING id, email, display_name
+UPDATE app_user SET display_name = %s WHERE id = %s
 """
 DELETE_USER_SESSIONS = """
 DELETE FROM auth_session WHERE user_id = %s AND token_hash IS DISTINCT FROM %s
@@ -36,11 +36,14 @@ RETURNING user_id
 """
 
 INSERT_SESSION = """
-INSERT INTO auth_session (user_id, token_hash, expires_at)
-VALUES (%s, %s, clock_timestamp() + make_interval(hours => %s))
+INSERT INTO auth_session (user_id, token_hash, user_agent, ip, expires_at)
+VALUES (%s, %s, %s, %s, clock_timestamp() + make_interval(hours => %s))
 """
 SESSION_USER = """
-SELECT u.id, u.email, u.display_name, s.id AS session_id,
+SELECT u.id, u.email, u.display_name, u.username, u.bio, u.email_verified_at, u.phone,
+       u.preferences, u.avatar_key, u.deletion_requested_at,
+       u.password_hash IS NOT NULL AS has_password,
+       s.id AS session_id, s.authenticated_at,
        s.last_seen_at < clock_timestamp() - make_interval(secs => %s) AS stale
 FROM   auth_session s JOIN app_user u ON u.id = s.user_id
 WHERE  s.token_hash = %s AND s.expires_at > clock_timestamp()
@@ -60,18 +63,25 @@ FROM   media_asset WHERE id = %s AND owner_id = %s
 """
 DRAWINGS = """
 SELECT a.id, a.kind, a.content_type, a.byte_size, a.width, a.height, a.created_at, a.title,
-       j.id AS job_id
+       a.favourite, a.collection, a.trashed_at, j.id AS job_id
 FROM   media_asset a
 LEFT   JOIN animation_job j
        ON a.id IN (j.start_asset_id, j.end_asset_id) AND j.owner_id = a.owner_id
 WHERE  a.owner_id = %s AND a.kind IN ('start_drawing', 'end_drawing')
+  AND  (a.trashed_at IS NOT NULL) = %s
 ORDER  BY a.created_at DESC, a.id DESC
 LIMIT  500
 """
-RENAME_DRAWING = """
-UPDATE media_asset SET title = %s
-WHERE  id = %s AND owner_id = %s AND kind IN ('start_drawing', 'end_drawing')
-RETURNING id, kind, content_type, byte_size, width, height, created_at, title
+UPDATE_DRAWING = """
+UPDATE media_asset SET
+       title      = CASE WHEN %(set_title)s THEN %(title)s ELSE title END,
+       favourite  = coalesce(%(favourite)s, favourite),
+       collection = CASE WHEN %(set_collection)s THEN %(collection)s ELSE collection END,
+       trashed_at = CASE %(trashed)s::boolean WHEN true THEN coalesce(trashed_at, clock_timestamp())
+                         WHEN false THEN NULL ELSE trashed_at END
+WHERE  id = %(id)s AND owner_id = %(owner)s AND kind IN ('start_drawing', 'end_drawing')
+RETURNING id, kind, content_type, byte_size, width, height, created_at, title, favourite,
+          collection, trashed_at
 """
 JOB_STATS = """
 SELECT count(*) FILTER (WHERE status = 'queued')    AS queued,
@@ -80,7 +90,8 @@ SELECT count(*) FILTER (WHERE status = 'queued')    AS queued,
        count(*) FILTER (WHERE status = 'failed')    AS failed,
        count(*) FILTER (WHERE status = 'cancelled') AS cancelled,
        (SELECT count(*) FROM media_asset
-        WHERE owner_id = %(owner)s AND kind IN ('start_drawing', 'end_drawing')) AS drawings
+        WHERE owner_id = %(owner)s AND kind IN ('start_drawing', 'end_drawing')
+          AND trashed_at IS NULL) AS drawings
 FROM   animation_job WHERE owner_id = %(owner)s
 """
 ASSET_IN_USE = """

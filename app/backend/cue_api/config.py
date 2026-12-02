@@ -50,6 +50,33 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: SecretStr = SecretStr("")
 
+    # Encrypts authenticator secrets and keys one-time codes (NFR-13). Required when cookies are
+    # secure, that is, outside local development.
+    secret_key: SecretStr = SecretStr("")
+    trust_proxy: bool = False  # read X-Forwarded-For; only behind your own reverse proxy
+    email_token_hours: int = 48
+    code_ttl_minutes: int = 10
+    code_attempts: int = 5
+    code_cooldown_seconds: int = 30
+    reauth_minutes: int = 15
+    deletion_grace_days: int = 7
+    trash_days: int = 30
+
+    # Sign-in providers; a provider without a client id is not offered.
+    google_client_id: str = ""
+    google_client_secret: SecretStr = SecretStr("")
+    github_client_id: str = ""
+    github_client_secret: SecretStr = SecretStr("")
+
+    # SMS (Twilio). Without an account, messages go to ``mail_outbox``.
+    twilio_account_sid: str = ""
+    twilio_auth_token: SecretStr = SecretStr("")
+    twilio_from: str = ""
+
+    project_max_bytes: int = Field(default=80 * 1024 * 1024, gt=0)
+    project_versions: int = Field(default=20, ge=1)
+    avatar_max_bytes: int = 4 * 1024 * 1024
+
     # Upload limits. Provisional values pending decision D-19 (R1); change them here only.
     upload_max_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
     upload_min_side: int = Field(default=256, gt=0)

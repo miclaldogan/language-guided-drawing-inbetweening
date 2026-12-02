@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from uuid import UUID
 
@@ -40,7 +41,25 @@ class CurrentUser:
     id: UUID
     email: str
     display_name: str | None
+    username: str | None
+    bio: str | None
+    email_verified_at: datetime | None
+    phone: str | None
+    preferences: dict
+    avatar_key: str | None
+    deletion_requested_at: datetime | None
+    has_password: bool
+    session_id: UUID
+    authenticated_at: datetime
     session_digest: bytes
+
+    @property
+    def email_verified(self) -> bool:
+        return self.email_verified_at is not None
+
+    @property
+    def has_avatar(self) -> bool:
+        return self.avatar_key is not None
 
 
 def current_user(request: Request, conn: ConnDep, settings: SettingsDep) -> CurrentUser:
@@ -54,7 +73,40 @@ def current_user(request: Request, conn: ConnDep, settings: SettingsDep) -> Curr
         raise ApiError(401, "unauthenticated", "Sign in to continue.")
     if row["stale"]:  # at most one write per session per minute
         conn.execute(queries.TOUCH_SESSION, (row["session_id"],))
-    return CurrentUser(row["id"], row["email"], row["display_name"], token_digest(token))
+    row.pop("stale")
+    return CurrentUser(**row, session_digest=token_digest(token))
 
 
 UserDep = Annotated[CurrentUser, Depends(current_user)]
+
+
+def recent_user(user: UserDep, settings: SettingsDep) -> CurrentUser:
+    """Sensitive changes need a password or code entered in the last few minutes."""
+    if datetime.now(UTC) - user.authenticated_at > timedelta(minutes=settings.reauth_minutes):
+        raise ApiError(403, "reauth_required", "Confirm that it is you to continue.")
+    return user
+
+
+def verified_user(user: Annotated[CurrentUser, Depends(recent_user)]) -> CurrentUser:
+    """Nothing that grants lasting access may be added before the address is proven."""
+    if not user.email_verified:
+        raise ApiError(403, "email_unverified", "Verify your e-mail address first.")
+    return user
+
+
+RecentUserDep = Annotated[CurrentUser, Depends(recent_user)]
+VerifiedUserDep = Annotated[CurrentUser, Depends(verified_user)]
+
+
+def client_ip(request: Request) -> str:
+    settings: Settings = request.app.state.settings
+    if settings.trust_proxy:
+        # The last entry was written by our own proxy; earlier ones can be forged.
+        forwarded = request.headers.get("x-forwarded-for", "").split(",")[-1].strip()
+        if forwarded:
+            return forwarded[:64]
+    return request.client.host if request.client else "unknown"
+
+
+def user_agent(request: Request) -> str:
+    return request.headers.get("user-agent", "")[:300]

@@ -37,8 +37,53 @@ class Registration(Credentials):
     display_name: str | None = Field(default=None, min_length=1, max_length=80)
 
 
+class Preferences(_Body):
+    time_zone: str = Field(default="UTC", max_length=64)
+    reduced_motion: bool = False
+    mail_job_done: bool = False
+    mail_job_failed: bool = False
+    canvas_width: int = Field(default=1280, ge=256, le=4096)
+    canvas_height: int = Field(default=800, ge=256, le=4096)
+
+
 class ProfileUpdate(_Body):
     display_name: str | None = Field(default=None, min_length=1, max_length=80)
+    username: str | None = Field(default=None, pattern=r"^[a-z0-9_]{3,30}$")
+    bio: str | None = Field(default=None, max_length=280)
+    preferences: Preferences | None = None
+
+
+class EmailBody(_Body):
+    email: str = Field(max_length=254)
+
+
+class TokenBody(_Body):
+    token: str = Field(min_length=20, max_length=200)
+
+
+class NewPassword(_Body):
+    new_password: str = Field(max_length=1024)
+
+
+class CodeBody(_Body):
+    code: str = Field(min_length=6, max_length=24)
+
+
+class MfaBody(CodeBody):
+    method: Literal["totp", "email", "sms", "recovery"]
+
+
+class MfaSend(_Body):
+    method: Literal["email", "sms"]
+
+
+class Reauth(_Body):
+    password: str | None = Field(default=None, max_length=1024)
+    code: str | None = Field(default=None, max_length=24)
+
+
+class PhoneBody(_Body):
+    phone: str = Field(pattern=r"^\+[1-9][0-9]{7,14}$")
 
 
 class ForgotPassword(_Body):
@@ -56,9 +101,105 @@ class ChangePassword(_Body):
 
 
 class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: UUID
     email: str
     display_name: str | None
+    username: str | None
+    bio: str | None
+    email_verified: bool
+    phone: str | None
+    preferences: dict
+    has_avatar: bool
+    has_password: bool
+    deletion_requested_at: datetime | None
+
+
+class LoginOut(BaseModel):
+    """Either the signed-in user, or the second factors that may complete the sign-in."""
+
+    user: UserOut | None = None
+    mfa: list[str] = []
+
+
+class SessionOut(BaseModel):
+    id: UUID
+    user_agent: str | None
+    ip: str | None
+    created_at: datetime
+    last_seen_at: datetime
+    current: bool
+
+
+class SecurityEventOut(BaseModel):
+    kind: str
+    detail: str | None
+    ip: str | None
+    user_agent: str | None
+    created_at: datetime
+
+
+class IdentityOut(BaseModel):
+    provider: str
+    email: str
+    created_at: datetime
+
+
+class SecurityOut(BaseModel):
+    has_password: bool
+    identities: list[IdentityOut]
+    mfa: list[str]
+    recovery_codes_left: int
+    phone: str | None
+    recent: bool = Field(description="Whether sensitive changes need no confirmation now.")
+
+
+class TotpSetup(BaseModel):
+    secret: str
+    uri: str
+    qr_svg: str
+
+
+class RecoveryCodes(BaseModel):
+    codes: list[str]
+
+
+class NotificationOut(BaseModel):
+    id: UUID
+    job_id: UUID | None
+    kind: str
+    command_text: str | None
+    created_at: datetime
+    read_at: datetime | None
+
+
+class ProjectCreate(_Body):
+    title: str = Field(min_length=1, max_length=120)
+    width: int = Field(ge=256, le=4096)
+    height: int = Field(ge=256, le=4096)
+
+
+class ProjectUpdate(_Body):
+    title: str | None = Field(default=None, min_length=1, max_length=120)
+    trashed: bool | None = None
+
+
+class ProjectOut(BaseModel):
+    id: UUID
+    title: str
+    width: int
+    height: int
+    version: int
+    created_at: datetime
+    updated_at: datetime
+    trashed_at: datetime | None
+
+
+class VersionOut(BaseModel):
+    number: int
+    byte_size: int
+    created_at: datetime
 
 
 class AssetOut(BaseModel):
@@ -70,11 +211,17 @@ class AssetOut(BaseModel):
     height: int | None
     created_at: datetime
     title: str | None = None
+    favourite: bool = False
+    collection: str | None = None
+    trashed_at: datetime | None = None
     job_id: UUID | None = Field(default=None, description="The generation that uses the drawing.")
 
 
 class AssetUpdate(_Body):
-    title: str = Field(min_length=1, max_length=120)
+    title: str | None = Field(default=None, min_length=1, max_length=120)
+    favourite: bool | None = None
+    collection: str | None = Field(default=None, min_length=1, max_length=60)
+    trashed: bool | None = None
 
 
 class AssetCopy(_Body):

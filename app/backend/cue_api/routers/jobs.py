@@ -219,6 +219,18 @@ def job_video(job_id: UUID, user: UserDep, conn: ConnDep, store: StoreDep, downl
     )
 
 
+@router.get("/{job_id}/frames.zip")
+def job_frames_archive(job_id: UUID, user: UserDep, conn: ConnDep, store: StoreDep):
+    row = conn.execute(queries.JOB_FRAMES, (job_id, user.id)).fetchone()
+    if row is None or not store.exists(row["storage_key"]):
+        raise not_found("Frames")
+    return FileResponse(
+        store.path(row["storage_key"]),
+        media_type="application/zip",
+        filename=f"cue-{job_id}-frames.zip",
+    )
+
+
 @router.get("/{job_id}/frames/{n}")
 def job_frame(job_id: UUID, n: int, user: UserDep, conn: ConnDep, store: StoreDep):
     """One generated frame (1-based) from the job's frame archive."""

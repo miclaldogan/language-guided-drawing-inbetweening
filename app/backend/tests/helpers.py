@@ -40,3 +40,19 @@ def submit(client: TestClient, key: str | None = None, **body) -> str:
     )
     assert response.status_code == 202, response.text
     return response.json()["job_id"]
+
+
+def mails(settings) -> list[str]:
+    return [p.read_text() for p in sorted(settings.mail_outbox.glob("*.txt"))]
+
+
+def verify_email(client: TestClient, settings) -> None:
+    link = [m for m in mails(settings) if "verify-email#" in m][-1]
+    token = link.split("verify-email#token=")[1].split()[0]
+    assert client.post("/api/auth/email/verify", json={"token": token}).status_code == 204
+
+
+def last_code(settings) -> str:
+    import re
+
+    return [c for m in mails(settings) for c in re.findall(r"\b\d{6}\b", m.split("\n\n", 1)[1])][-1]

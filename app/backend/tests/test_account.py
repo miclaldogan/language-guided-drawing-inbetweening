@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import re
 
-from helpers import sign_up
+from helpers import mails, sign_up
 
 NEW = "a brand new secret"
 
 
 def _link_token(settings) -> str:
-    latest = sorted(settings.mail_outbox.glob("*.txt"))[-1]
-    return re.search(r"#token=([\w-]+)", latest.read_text()).group(1)
+    latest = [m for m in mails(settings) if "reset-password#" in m][-1]
+    return re.search(r"reset-password#token=([\w-]+)", latest).group(1)
 
 
 def test_display_name_is_kept(client):
@@ -40,14 +40,14 @@ def test_unknown_address_gets_the_same_answer_and_no_mail(client, settings):
     sign_up(client)
     known = client.post("/api/auth/password/forgot", json={"email": "nobody@example.test"})
     assert known.status_code == 202 and known.json() == {"status": "accepted"}
-    assert not settings.mail_outbox.exists()
+    assert not any("reset-password" in m for m in mails(settings))
 
 
 def test_requests_are_throttled_and_tokens_expire(client, db, settings):
     email = sign_up(client)["email"]
     for _ in range(3):
         client.post("/api/auth/password/forgot", json={"email": email})
-    assert len(list(settings.mail_outbox.glob("*.txt"))) == 1
+    assert sum("reset-password#" in m for m in mails(settings)) == 1
     db.su.execute(
         "UPDATE password_reset SET created_at = now() - interval '2 hours',"
         " expires_at = now() - interval '1 hour'"

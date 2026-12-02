@@ -57,14 +57,21 @@ def upload_drawing(
 
 
 @router.get("", response_model=list[AssetOut])
-def list_drawings(user: UserDep, conn: ConnDep):
+def list_drawings(user: UserDep, conn: ConnDep, trashed: bool = False):
     """The user's drawings, newest first, with the generation that uses each one."""
-    return conn.execute(queries.DRAWINGS, (user.id,)).fetchall()
+    return conn.execute(queries.DRAWINGS, (user.id, trashed)).fetchall()
 
 
 @router.patch("/{asset_id}", response_model=AssetOut)
-def rename_drawing(asset_id: UUID, body: AssetUpdate, user: UserDep, conn: ConnDep):
-    row = conn.execute(queries.RENAME_DRAWING, (body.title, asset_id, user.id)).fetchone()
+def update_drawing(asset_id: UUID, body: AssetUpdate, user: UserDep, conn: ConnDep):
+    sent = body.model_fields_set
+    values = body.model_dump() | {
+        "id": asset_id,
+        "owner": user.id,
+        "set_title": "title" in sent,
+        "set_collection": "collection" in sent,
+    }
+    row = conn.execute(queries.UPDATE_DRAWING, values).fetchone()
     if row is None:
         raise not_found("Drawing")
     return row
