@@ -1,6 +1,6 @@
 # Local development stack: PostgreSQL 18, migrations, API.
 #
-#   cp app/backend/.env.example app/backend/.env     # then set the three passwords
+#   cp app/backend/.env.example app/backend/.env     # then set the four passwords
 #   docker compose -f app/backend/compose.dev.yaml --env-file app/backend/.env up --build
 #
 # Not a deployment: no HTTPS, no worker, no backups. Swagger UI: http://localhost:8000/api/docs
@@ -14,6 +14,7 @@ services:
       POSTGRES_PASSWORD: ${CUE_POSTGRES_PASSWORD:?set CUE_POSTGRES_PASSWORD}
       CUE_MIGRATOR_PASSWORD: ${CUE_MIGRATOR_PASSWORD:?set CUE_MIGRATOR_PASSWORD}
       CUE_API_PASSWORD: ${CUE_API_PASSWORD:?set CUE_API_PASSWORD}
+      CUE_WORKER_PASSWORD: ${CUE_WORKER_PASSWORD:?set CUE_WORKER_PASSWORD}
     volumes:
       - db-data:/var/lib/postgresql
       - ./dev/01_roles.sh:/docker-entrypoint-initdb.d/01_roles.sh:ro

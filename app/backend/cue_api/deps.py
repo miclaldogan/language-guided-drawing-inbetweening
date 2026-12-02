@@ -39,6 +39,8 @@ ConnDep = Annotated[Connection, Depends(get_conn)]
 class CurrentUser:
     id: UUID
     email: str
+    display_name: str | None
+    session_digest: bytes
 
 
 def current_user(request: Request, conn: ConnDep, settings: SettingsDep) -> CurrentUser:
@@ -52,7 +54,7 @@ def current_user(request: Request, conn: ConnDep, settings: SettingsDep) -> Curr
         raise ApiError(401, "unauthenticated", "Sign in to continue.")
     if row["stale"]:  # at most one write per session per minute
         conn.execute(queries.TOUCH_SESSION, (row["session_id"],))
-    return CurrentUser(id=row["id"], email=row["email"])
+    return CurrentUser(row["id"], row["email"], row["display_name"], token_digest(token))
 
 
 UserDep = Annotated[CurrentUser, Depends(current_user)]

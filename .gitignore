@@ -100,6 +100,7 @@ secrets/
 
 # Runtime, generated media, and experiment artifacts
 recordings/
+outbox/
 frames/
 generated/
 outputs/

@@ -2,7 +2,7 @@
 
 Backend skeleton for the Cue web studio (work package İP2.1): accounts and sessions, keyframe
 uploads, generation jobs, results. It records and reports jobs; generation itself belongs to
-the GPU worker, which claims queued jobs from the same PostgreSQL table and is not built yet.
+the GPU worker, which claims queued jobs from the same PostgreSQL table and is `cue_api/worker.py` (a flow baseline; it ignores the plan).
 
 - FastAPI, PostgreSQL 18 through `psycopg` 3, no ORM. The SQL in `cue_api/queries.py` mirrors
   the forms validated in [`database/validation`](../../docs/architecture/database-and-diagrams-v2/database/validation/).
@@ -17,12 +17,15 @@ the GPU worker, which claims queued jobs from the same PostgreSQL table and is n
 | Method and path | Purpose | Requirement |
 | --- | --- | --- |
 | `POST /api/auth/register`, `/login`, `/logout`, `GET /api/auth/me` | Account, session cookie | FR-01, NFR-01 |
+| `PATCH /api/auth/me`, `POST /api/auth/password/change`, `/forgot`, `/reset` | Name; change or reset the password (one-time link, 30 minutes) | FR-01 |
+| `GET /api/assets`, `PATCH /api/assets/{id}`, `POST /api/assets/{id}/copy` | My drawings, rename, reuse | FR-03, FR-10 |
 | `POST /api/assets` | Upload a start or end drawing (PNG/JPEG, checked by decoding) | FR-03 |
 | `GET /api/assets/{id}/content`, `DELETE /api/assets/{id}` | Preview or replace an upload | FR-02, FR-03 |
 | `GET /api/plans/vocabulary`, `POST /api/plans/validate` | Motion vocabulary; rule-based plan check with reasons | FR-04, FR-05 |
-| `POST /api/plans/preview` | English instruction to plan. **501 until the interpreter exists** | FR-05 |
+| `POST /api/plans/preview` | English instruction to plan. 422 with the reason when the sentence is not understood | FR-05 |
 | `POST /api/jobs` | Submit a generation (idempotent, `Idempotency-Key` header) | FR-05, FR-06, FR-10 |
 | `GET /api/jobs`, `GET /api/jobs/{id}` | Library (newest first, keyset pages) and status | FR-07, FR-09, FR-10 |
+| `GET /api/jobs/stats` | Counts for the overview | FR-10 |
 | `POST /api/jobs/{id}/cancel`, `DELETE /api/jobs/{id}` | Cancel; delete a finished job with its files | FR-07, FR-09 |
 | `GET /api/jobs/{id}/video`, `GET /api/jobs/{id}/frames/{n}` | MP4 (range requests, download) and single frames | FR-08 |
 | `GET /api/health` | Database and media store readiness | – |
@@ -54,11 +57,15 @@ and talks to it through the least-privileged API login. Only synthetic data is u
 ## Run locally
 
 ```bash
-cp app/backend/.env.example app/backend/.env      # set three random passwords
-docker compose -f app/backend/compose.dev.yaml --env-file app/backend/.env up --build
+app/backend/dev/run_local.sh      # PostgreSQL, API, worker and web studio: http://localhost:5173
+.venv/bin/python app/backend/dev/seed_demo.py data/processed/painted/c10/drawing   # optional demo account
 ```
 
-`compose.dev.yaml` is a development convenience, not the deployment (no HTTPS, no worker).
+Password-reset mail is written to `app/backend/outbox/` unless an SMTP host is set; the development
+server shows it at `/__outbox` (this computer only). With `docker compose` installed, `.env.example`
+and `compose.dev.yaml` start the database and API alone (set four random passwords).
+
+`compose.dev.yaml` is a development convenience, not the deployment (no HTTPS).
 
 ## Provisional values
 

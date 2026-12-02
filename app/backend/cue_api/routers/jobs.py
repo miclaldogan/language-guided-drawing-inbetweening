@@ -25,7 +25,7 @@ from language_guided_drawing_inbetweening.plan import SCHEMA_VERSION, validate_p
 from .. import queries
 from ..deps import ConnDep, SettingsDep, StoreDep, UserDep
 from ..errors import ApiError, not_found
-from ..schemas import JobAccepted, JobCreate, JobOut, JobPage, JobStatusOut
+from ..schemas import JobAccepted, JobCreate, JobOut, JobPage, JobStats, JobStatusOut
 
 router = APIRouter(prefix="/jobs", tags=["jobs"])
 
@@ -150,6 +150,11 @@ def list_jobs(
         "items": [_job_out(row) for row in page],
         "next_cursor": _encode_cursor(page[-1]) if len(rows) > limit else None,
     }
+
+
+@router.get("/stats", response_model=JobStats)
+def job_stats(user: UserDep, conn: ConnDep):
+    return conn.execute(queries.JOB_STATS, {"owner": user.id}).fetchone()
 
 
 @router.get("/{job_id}", response_model=JobOut)

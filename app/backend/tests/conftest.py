@@ -162,6 +162,7 @@ def settings(db, tmp_path):
         _env_file=None,
         database_url=db.api_url,
         media_root=tmp_path / "media",
+        mail_outbox=tmp_path / "outbox",
         cookie_secure=False,
         allowed_origins=(ORIGIN,),
         db_pool_max=4,

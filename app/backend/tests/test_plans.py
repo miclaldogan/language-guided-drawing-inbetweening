@@ -38,8 +38,13 @@ def test_validate_accepts_a_good_plan_and_explains_a_bad_one(client):
     assert result["issues"][0]["event_index"] == 0
 
 
-def test_preview_reports_that_the_interpreter_is_not_available(client):
+def test_preview_proposes_a_plan_and_explains_refusals(client):
     sign_up(client)
-    response = client.post("/api/plans/preview", json={"command_text": "Jump, then cheer."})
-    assert response.status_code == 501
-    assert response.json()["error"]["code"] == "interpreter_unavailable"
+    good = client.post("/api/plans/preview", json={"command_text": "Jump, then cheer."})
+    assert good.status_code == 200
+    plan = good.json()["plan"]
+    assert [e["action"] for e in plan["events"]] == ["hop_forward", "arms_up"]
+    unknown = client.post("/api/plans/preview", json={"command_text": "Fly away."})
+    assert unknown.json()["error"]["code"] == "instruction_not_understood"
+    clash = client.post("/api/plans/preview", json={"command_text": "Crouch, then bow."})
+    assert clash.json()["error"]["code"] == "invalid_plan"

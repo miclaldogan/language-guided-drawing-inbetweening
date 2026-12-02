@@ -4,15 +4,43 @@ Timestamps use ``clock_timestamp()``, not ``now()``: ``now()`` is the transactio
 and can precede a concurrent writer's value (finding F-01).
 """
 
-INSERT_USER = "INSERT INTO app_user (email, password_hash) VALUES (%s, %s) RETURNING id, email"
-USER_BY_EMAIL = "SELECT id, email, password_hash FROM app_user WHERE email = %s"
+INSERT_USER = """
+INSERT INTO app_user (email, password_hash, display_name) VALUES (%s, %s, %s)
+RETURNING id, email, display_name
+"""
+USER_BY_EMAIL = "SELECT id, email, display_name, password_hash FROM app_user WHERE email = %s"
+PASSWORD_HASH = "SELECT password_hash FROM app_user WHERE id = %s"
+SET_PASSWORD = "UPDATE app_user SET password_hash = %s WHERE id = %s"
+SET_DISPLAY_NAME = """
+UPDATE app_user SET display_name = %s WHERE id = %s RETURNING id, email, display_name
+"""
+DELETE_USER_SESSIONS = """
+DELETE FROM auth_session WHERE user_id = %s AND token_hash IS DISTINCT FROM %s
+"""
+
+# One usable reset link per account: a new request replaces the older, unused ones.
+RECENT_RESET = """
+SELECT 1 FROM password_reset
+WHERE  user_id = %s AND used_at IS NULL
+  AND  created_at > clock_timestamp() - make_interval(secs => %s)
+"""
+DELETE_UNUSED_RESETS = "DELETE FROM password_reset WHERE user_id = %s AND used_at IS NULL"
+INSERT_RESET = """
+INSERT INTO password_reset (user_id, token_hash, expires_at)
+VALUES (%s, %s, clock_timestamp() + make_interval(mins => %s))
+"""
+USE_RESET = """
+UPDATE password_reset SET used_at = clock_timestamp()
+WHERE  token_hash = %s AND used_at IS NULL AND expires_at > clock_timestamp()
+RETURNING user_id
+"""
 
 INSERT_SESSION = """
 INSERT INTO auth_session (user_id, token_hash, expires_at)
 VALUES (%s, %s, clock_timestamp() + make_interval(hours => %s))
 """
 SESSION_USER = """
-SELECT u.id, u.email, s.id AS session_id,
+SELECT u.id, u.email, u.display_name, s.id AS session_id,
        s.last_seen_at < clock_timestamp() - make_interval(secs => %s) AS stale
 FROM   auth_session s JOIN app_user u ON u.id = s.user_id
 WHERE  s.token_hash = %s AND s.expires_at > clock_timestamp()
@@ -22,13 +50,38 @@ DELETE_SESSION = "DELETE FROM auth_session WHERE token_hash = %s"
 
 INSERT_ASSET = """
 INSERT INTO media_asset (owner_id, kind, storage_key, content_type, byte_size, width, height,
-                         sha256)
-VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-RETURNING id, kind, content_type, byte_size, width, height, created_at
+                         sha256, title)
+VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+RETURNING id, kind, content_type, byte_size, width, height, created_at, title
 """
 ASSET = """
-SELECT id, kind, storage_key, content_type, byte_size, width, height, created_at
+SELECT id, kind, storage_key, content_type, byte_size, width, height, created_at, title, sha256
 FROM   media_asset WHERE id = %s AND owner_id = %s
+"""
+DRAWINGS = """
+SELECT a.id, a.kind, a.content_type, a.byte_size, a.width, a.height, a.created_at, a.title,
+       j.id AS job_id
+FROM   media_asset a
+LEFT   JOIN animation_job j
+       ON a.id IN (j.start_asset_id, j.end_asset_id) AND j.owner_id = a.owner_id
+WHERE  a.owner_id = %s AND a.kind IN ('start_drawing', 'end_drawing')
+ORDER  BY a.created_at DESC, a.id DESC
+LIMIT  500
+"""
+RENAME_DRAWING = """
+UPDATE media_asset SET title = %s
+WHERE  id = %s AND owner_id = %s AND kind IN ('start_drawing', 'end_drawing')
+RETURNING id, kind, content_type, byte_size, width, height, created_at, title
+"""
+JOB_STATS = """
+SELECT count(*) FILTER (WHERE status = 'queued')    AS queued,
+       count(*) FILTER (WHERE status = 'running')   AS running,
+       count(*) FILTER (WHERE status = 'done')      AS done,
+       count(*) FILTER (WHERE status = 'failed')    AS failed,
+       count(*) FILTER (WHERE status = 'cancelled') AS cancelled,
+       (SELECT count(*) FROM media_asset
+        WHERE owner_id = %(owner)s AND kind IN ('start_drawing', 'end_drawing')) AS drawings
+FROM   animation_job WHERE owner_id = %(owner)s
 """
 ASSET_IN_USE = """
 SELECT EXISTS (SELECT 1 FROM animation_job WHERE start_asset_id = %(id)s)

@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -37,6 +37,18 @@ class Settings(BaseSettings):
 
     password_min_length: int = Field(default=8, ge=8)
     password_max_length: int = Field(default=128, le=1024)
+
+    # Password reset. Without an SMTP host, messages are written to ``mail_outbox``.
+    web_base_url: str = "http://localhost:5173"
+    reset_ttl_minutes: int = Field(default=30, ge=5)
+    reset_cooldown_seconds: int = Field(default=60, ge=0)
+    mail_from: str = "Cue <no-reply@localhost>"
+    mail_outbox: Path = Path("./outbox")
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_starttls: bool = True
+    smtp_user: str = ""
+    smtp_password: SecretStr = SecretStr("")
 
     # Upload limits. Provisional values pending decision D-19 (R1); change them here only.
     upload_max_bytes: int = Field(default=10 * 1024 * 1024, gt=0)

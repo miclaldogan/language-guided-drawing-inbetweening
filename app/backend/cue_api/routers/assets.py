@@ -14,7 +14,7 @@ from ..deps import ConnDep, SettingsDep, StoreDep, UserDep
 from ..errors import ApiError, not_found
 from ..images import inspect_drawing
 from ..media import new_storage_key
-from ..schemas import AssetOut, InputKind
+from ..schemas import AssetCopy, AssetOut, AssetUpdate, InputKind
 
 router = APIRouter(prefix="/assets", tags=["assets"])
 
@@ -29,6 +29,7 @@ def upload_drawing(
     conn: ConnDep,
     store: StoreDep,
     settings: SettingsDep,
+    title: Annotated[str | None, Form(min_length=1, max_length=120)] = None,
 ):
     data = file.file.read(settings.upload_max_bytes + 1)
     info = inspect_drawing(data, settings)
@@ -47,8 +48,44 @@ def upload_drawing(
                 info.width,
                 info.height,
                 hashlib.sha256(data).hexdigest(),
+                title,
             ),
         ).fetchone()
+    except Exception:
+        store.delete(key)
+        raise
+
+
+@router.get("", response_model=list[AssetOut])
+def list_drawings(user: UserDep, conn: ConnDep):
+    """The user's drawings, newest first, with the generation that uses each one."""
+    return conn.execute(queries.DRAWINGS, (user.id,)).fetchall()
+
+
+@router.patch("/{asset_id}", response_model=AssetOut)
+def rename_drawing(asset_id: UUID, body: AssetUpdate, user: UserDep, conn: ConnDep):
+    row = conn.execute(queries.RENAME_DRAWING, (body.title, asset_id, user.id)).fetchone()
+    if row is None:
+        raise not_found("Drawing")
+    return row
+
+
+@router.post("/{asset_id}/copy", status_code=201, response_model=AssetOut)
+def copy_drawing(asset_id: UUID, body: AssetCopy, user: UserDep, conn: ConnDep, store: StoreDep):
+    """Use a drawing again: a generation owns its drawings, so reuse makes a copy."""
+    source = conn.execute(queries.ASSET, (asset_id, user.id)).fetchone()
+    if source is None or source["kind"] not in ("start_drawing", "end_drawing"):
+        raise not_found("Drawing")
+    try:
+        data = store.read(source["storage_key"])
+    except OSError as exc:
+        raise ApiError(500, "media_unavailable", "The drawing is temporarily unavailable.") from exc
+    key = new_storage_key(source["content_type"])
+    store.put(key, data)
+    try:
+        values = (user.id, body.kind, key, source["content_type"], len(data), source["width"])
+        values += (source["height"], source["sha256"], source["title"])
+        return conn.execute(queries.INSERT_ASSET, values).fetchone()
     except Exception:
         store.delete(key)
         raise
