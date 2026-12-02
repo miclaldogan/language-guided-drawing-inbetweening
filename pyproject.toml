@@ -41,6 +41,7 @@ extend-exclude = ["docs/architecture/database-and-diagrams-v2", "docs/design"]
 force-exclude = true
 
 [tool.ruff.lint]
+per-file-ignores = { "notebooks/**" = ["E", "I"], "scripts/data/build_eda_notebook.py" = ["E501"] }
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
@@ -50,4 +51,4 @@ addopts = "-ra --import-mode=importlib"
 
 [tool.ruff.lint.isort]
 known-first-party = ["language_guided_drawing_inbetweening", "cue_api"]
-known-local-folder = ["helpers", "pipeline_helpers", "_common"]
+known-local-folder = ["helpers", "pipeline_helpers", "_common", "paint_pilot", "process_pilot", "redraw_pilot"]
