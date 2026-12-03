@@ -59,6 +59,72 @@ function Rules({ password, email = "" }: { password: string; email?: string }) {
 }
 const passwordProblem = (p: string, email = "") => p.length < MIN ? `Use at least ${MIN} characters.` : email && p.toLowerCase() === email.trim().toLowerCase() ? "Choose something other than your email." : ""
 
+function Terms({ on, onChange, error }: { on: boolean; onChange: (on: boolean) => void; error: string }) {
+  return (
+    <div className="field">
+      <label className="approve"><input id="terms" type="checkbox" required checked={on} onChange={(e) => onChange(e.target.checked)} aria-invalid={!!error} aria-describedby={error ? "terms-e" : undefined} />
+        <span>I accept the <Link className="textlink" to="/terms" target="_blank">terms</Link> and the <Link className="textlink" to="/privacy" target="_blank">privacy notice</Link>.</span></label>
+      {error && <p className="err" id="terms-e" role="alert">{error}</p>}
+    </div>
+  )
+}
+const TERMS_MISSING = "Accept the terms and the privacy notice to continue."
+
+export function FinishSignUp() {
+  const { user, setUser, ready } = useSession()
+  const navigate = useNavigate()
+  const [who, setWho] = useState<{ provider: Provider; email: string } | null>(null)
+  const [name, setName] = useState("")
+  const [accepted, setAccepted] = useState(false)
+  const [missing, setMissing] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const [over, setOver] = useState("")
+  useEffect(() => {
+    api.signup().then((s) => { setWho(s); setName(s.name ?? "") }, (e) => setOver(message(e)))
+  }, [])
+  if (ready && user) return <Navigate to="/app" replace />
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (busy) return
+    if (!accepted) { setMissing(true); document.getElementById("terms")?.focus(); return }
+    setBusy(true); setError("")
+    try {
+      setUser(await api.finishSignup(name.trim() || null))
+      navigate("/app", { replace: true })
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "signup_expired") setOver(err.message)
+      else if (err instanceof ApiError && err.code === "email_taken") navigate(`/login?problem=exists&provider=${who!.provider}`, { replace: true })
+      else setError(message(err))
+      setBusy(false)
+    }
+  }
+  async function cancel() {
+    setError("")
+    try { await api.cancelSignup(); navigate("/login", { replace: true }) } catch (err) { setError(message(err)) }
+  }
+  return (
+    <Frame title="Finish creating your account">
+      <form className="auth__box" noValidate onSubmit={submit}>
+        <h1>Finish creating your account</h1>
+        {over ? <><div className="alert alert--neg" role="alert"><strong>{over}</strong></div><Link className="btn btn--primary btn--lg" to="/login">Start again</Link></>
+          : who && (
+            <>
+              <p className="auth__note">You don’t have a Cue account yet. Check your details; nothing is created until you confirm.</p>
+              {error && <div className="alert alert--neg" role="alert"><strong>{error}</strong></div>}
+              <div className="field"><label htmlFor="em">Email from {PROVIDER[who.provider]}</label><input className="input" id="em" value={who.email} readOnly /></div>
+              <div className="field"><label htmlFor="nm">Name <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></label><input className="input" id="nm" autoComplete="name" maxLength={80} autoFocus value={name} onChange={(e) => setName(e.target.value)} /></div>
+              <Terms on={accepted} onChange={(on) => { setAccepted(on); setMissing(false) }} error={missing ? TERMS_MISSING : ""} />
+              <Submit busy={busy} busyText="Creating…">Create account</Submit>
+              <button className="btn btn--lg" type="button" disabled={busy} onClick={cancel}>Cancel</button>
+            </>
+          )}
+      </form>
+    </Frame>
+  )
+}
+
 export function Enter({ create }: { create: boolean }) {
   const { user, ready, setUser } = useSession()
   const navigate = useNavigate()
@@ -66,6 +132,8 @@ export function Enter({ create }: { create: boolean }) {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [accepted, setAccepted] = useState(false)
+  const [missing, setMissing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<{ field: "email" | "password" | "form"; text: string } | null>(null)
   useEffect(() => setError(null), [create])
@@ -81,6 +149,7 @@ export function Enter({ create }: { create: boolean }) {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return fail("email", "Enter an email address like name@example.com.")
     const problem = create ? passwordProblem(password, email) : password ? "" : "Enter your password."
     if (problem) return fail("password", problem)
+    if (create && !accepted) { setError(null); setMissing(true); document.getElementById("terms")?.focus(); return }
     setBusy(true); setError(null)
     try {
       if (create) setUser(await api.register(email, password, name.trim() || null))
@@ -126,7 +195,7 @@ export function Enter({ create }: { create: boolean }) {
         <Password id="pw" label="Password" value={password} onChange={setPassword} autoComplete={create ? "new-password" : "current-password"} error={error?.field === "password" ? error.text : undefined} describedBy={create ? "rules" : undefined}>
           {!create && <Link to="/forgot-password" state={{ email }}>Forgot password?</Link>}
         </Password>
-        {create && <><Rules password={password} email={email} /><p className="auth__note">By creating an account you accept the <Link className="textlink" to="/terms">terms</Link> and the <Link className="textlink" to="/privacy">privacy notice</Link>.</p></>}
+        {create && <><Rules password={password} email={email} /><Terms on={accepted} onChange={(on) => { setAccepted(on); setMissing(false) }} error={missing ? TERMS_MISSING : ""} /></>}
         <Submit busy={busy} busyText={create ? "Creating…" : "Logging in…"}>{create ? "Create account" : "Log in"}</Submit>
       </form>
     </Frame>

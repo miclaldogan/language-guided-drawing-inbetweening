@@ -19,7 +19,9 @@ def png(width: int = 512, height: int = 320, color: int = 255, fmt: str = "PNG")
 
 def sign_up(client: TestClient, email: str | None = None, password: str = "correct horse") -> dict:
     email = email or f"u{uuid.uuid4().hex[:8]}@example.test"
-    response = client.post("/api/auth/register", json={"email": email, "password": password})
+    response = client.post(
+        "/api/auth/register", json={"email": email, "password": password, "accept_terms": True}
+    )
     assert response.status_code == 201, response.text
     return response.json()
 

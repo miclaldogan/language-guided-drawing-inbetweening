@@ -2,7 +2,8 @@
 
 ``state`` is one-time and tied to the browser by a cookie. Only an address the provider has
 verified is used. An existing account with the same address is never joined silently: its owner
-signs in first and links the provider from the account page.
+signs in first and links the provider from the account page. A new person gets no account before
+confirming the details and accepting the terms.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from typing import Literal
 from urllib.parse import urlencode
 
 import httpx
-from fastapi import APIRouter, BackgroundTasks, Request
+from fastapi import APIRouter, BackgroundTasks, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 from psycopg import errors as pg_errors
 
@@ -23,12 +24,16 @@ from ..deps import ConnDep, SettingsDep, UserDep, VerifiedUserDep
 from ..errors import ApiError
 from ..limits import limit
 from ..mailer import deliver, send_mail
+from ..schemas import OAuthSignup, OAuthSignupOut, UserOut
 from ..security import new_session_token, normalize_email, token_digest
 from ..signin import first_factor_passed, open_session, record, set_cookie
+from .auth import user_out
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 Provider = Literal["google", "github"]
 NONCE_COOKIE = "cue_oauth"
+SIGNUP_COOKIE = "cue_signup"
+SIGNUP_MINUTES = 15
 
 AUTHORIZE = {
     "google": "https://accounts.google.com/o/oauth2/v2/auth",
@@ -202,22 +207,80 @@ def callback(
         if first_factor_passed(conn, request, response, tasks, user_id, address, provider):
             response.headers["location"] = f"{web}/two-step"
     else:
-        try:
-            with conn.transaction():
-                user_id = conn.execute(
-                    "INSERT INTO app_user (email, display_name, email_verified_at)"
-                    " VALUES (%s, %s, clock_timestamp()) RETURNING id",
-                    (email, (name or "").strip()[:80] or None),
-                ).fetchone()["id"]
-                conn.execute(insert, (user_id, provider, subject, email))
-        except pg_errors.UniqueViolation:
+        if conn.execute("SELECT 1 FROM app_user WHERE email = %s", (email,)).fetchone():
             return back("exists")
-        response = RedirectResponse(f"{web}/app", 303)
-        open_session(conn, request, response, tasks, user_id, email, provider, True)
-        body = "Your Cue account is ready. You sign in with " + provider.capitalize() + "."
-        tasks.add_task(deliver, send_mail, settings, email, "Welcome to Cue", body)
+        token, digest = new_session_token()
+        conn.execute(
+            "INSERT INTO oauth_signup (token_hash, provider, subject, email, name, expires_at)"
+            " VALUES (%s, %s, %s, %s, %s, clock_timestamp() + make_interval(mins => %s))",
+            (digest, provider, subject, email, (name or "").strip()[:80] or None, SIGNUP_MINUTES),
+        )
+        response = RedirectResponse(f"{web}/finish-sign-up", 303)
+        set_cookie(response, SIGNUP_COOKIE, token, SIGNUP_MINUTES * 60, settings)
     response.delete_cookie(NONCE_COOKIE, path="/")
     return response
+
+
+def _signup_hash(request: Request) -> bytes:
+    return token_digest(request.cookies.get(SIGNUP_COOKIE, ""))
+
+
+def _signup_over() -> ApiError:
+    return ApiError(401, "signup_expired", "That took too long. Start again.")
+
+
+@router.get("/oauth/signup", response_model=OAuthSignupOut)
+def waiting_signup(request: Request, conn: ConnDep):
+    """The new person who came back from a provider and has not confirmed yet."""
+    row = conn.execute(
+        "SELECT provider, email, name FROM oauth_signup"
+        " WHERE token_hash = %s AND expires_at > clock_timestamp()",
+        (_signup_hash(request),),
+    ).fetchone()
+    if row is None:
+        raise _signup_over()
+    return row
+
+
+@router.post("/oauth/signup", status_code=201, response_model=UserOut)
+def finish_signup(
+    body: OAuthSignup, request: Request, response: Response, tasks: BackgroundTasks,
+    conn: ConnDep, settings: SettingsDep,
+):  # fmt: skip
+    """Creates the account. The address is the provider's, never one sent by the browser."""
+    try:
+        with conn.transaction():
+            row = conn.execute(
+                "DELETE FROM oauth_signup WHERE token_hash = %s"
+                " AND expires_at > clock_timestamp() RETURNING provider, subject, email",
+                (_signup_hash(request),),
+            ).fetchone()
+            if row is None:
+                raise _signup_over()
+            user_id = conn.execute(
+                "INSERT INTO app_user (email, display_name, email_verified_at, terms_accepted_at)"
+                " VALUES (%s, %s, clock_timestamp(), clock_timestamp()) RETURNING id",
+                (row["email"], (body.display_name or "").strip() or None),
+            ).fetchone()["id"]
+            conn.execute(
+                "INSERT INTO identity (user_id, provider, subject, email) VALUES (%s, %s, %s, %s)",
+                (user_id, row["provider"], row["subject"], row["email"]),
+            )
+    except pg_errors.UniqueViolation as exc:
+        raise ApiError(409, "email_taken", "An account with this e-mail already exists.") from exc
+    open_session(conn, request, response, tasks, user_id, row["email"], row["provider"], True)
+    response.delete_cookie(SIGNUP_COOKIE, path="/")
+    name = {"google": "Google", "github": "GitHub"}[row["provider"]]
+    text = f"Your Cue account is ready. You sign in with {name}."
+    tasks.add_task(deliver, send_mail, settings, row["email"], "Welcome to Cue", text)
+    return user_out(conn, user_id)
+
+
+@router.delete("/oauth/signup", status_code=204)
+def cancel_signup(request: Request, response: Response, conn: ConnDep) -> None:
+    """Forgets what the provider sent."""
+    conn.execute("DELETE FROM oauth_signup WHERE token_hash = %s", (_signup_hash(request),))
+    response.delete_cookie(SIGNUP_COOKIE, path="/")
 
 
 @router.delete("/identities/{provider}", status_code=204)

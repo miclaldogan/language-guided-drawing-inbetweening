@@ -35,6 +35,18 @@ class Credentials(_Body):
 
 class Registration(Credentials):
     display_name: str | None = Field(default=None, min_length=1, max_length=80)
+    accept_terms: Literal[True]
+
+
+class OAuthSignup(_Body):
+    display_name: str | None = Field(default=None, min_length=1, max_length=80)
+    accept_terms: Literal[True]
+
+
+class OAuthSignupOut(BaseModel):
+    provider: Literal["google", "github"]
+    email: str
+    name: str | None
 
 
 class Preferences(_Body):

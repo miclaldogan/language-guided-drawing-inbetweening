@@ -79,7 +79,7 @@ def export(user: RecentUserDep, conn: ConnDep, store: StoreDep):
     document = {
         "profile": rows(
             "SELECT email, display_name, username, bio, phone, preferences, created_at,"
-            " email_verified_at FROM app_user WHERE id = %s"
+            " email_verified_at, terms_accepted_at FROM app_user WHERE id = %s"
         ),
         "sign_in_methods": rows(
             "SELECT provider, email, created_at FROM identity WHERE user_id = %s"

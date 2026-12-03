@@ -11,10 +11,10 @@ export function Privacy() {
     <Page title="Privacy">
       <p>Cue is a university project. This page says what the software stores and why.</p>
       <h2>What is stored</h2>
-      <ul><li>Your email address, the name, username, text and picture you add, and a hash of your password.</li><li>Your phone number, if you use text message codes.</li><li>Connected Google or GitHub accounts: their identifier and email address, nothing else.</li><li>Drawings, layered projects, instructions, plans and results.</li><li>Sessions and security history: time, network address and browser, for up to a year.</li></ul>
+      <ul><li>Your email address, the name, username, text and picture you add, and a hash of your password.</li><li>Your phone number, if you use text message codes.</li><li>Connected Google or GitHub accounts: their identifier, email address and, if you keep it, your name.</li><li>When you accepted the terms.</li><li>Drawings, layered projects, instructions, plans and results.</li><li>Sessions and security history: time, network address and browser, for up to a year.</li></ul>
       <h2>What it is used for</h2><p>Running your account and making your animations. Your drawings are visible to you only and are not used to train models.</p>
       <h2>Who else receives it</h2><p>Google or GitHub when you sign in with them, the mail service that delivers messages, and the SMS service if you use it. There is no advertising and no tracking.</p>
-      <h2>Cookies</h2><p>One cookie keeps you logged in. Two short-lived ones protect sign-in. Drafts and drawing settings are kept on your device.</p>
+      <h2>Cookies</h2><p>One cookie keeps you logged in. Three short-lived ones protect sign-in and sign-up. Drafts and drawing settings are kept on your device.</p>
       <h2>Your choices</h2><p>Download or delete everything under <Link className="textlink" to="/app/account/data">Privacy and data</Link>. Deleted drawings leave the trash after 30 days, a deleted account is erased after seven.</p>
     </Page>
   )

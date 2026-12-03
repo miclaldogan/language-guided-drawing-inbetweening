@@ -5,7 +5,8 @@ and can precede a concurrent writer's value (finding F-01).
 """
 
 INSERT_USER = """
-INSERT INTO app_user (email, password_hash, display_name) VALUES (%s, %s, %s)
+INSERT INTO app_user (email, password_hash, display_name, terms_accepted_at)
+VALUES (%s, %s, %s, clock_timestamp())
 RETURNING id, email
 """
 USER_BY_EMAIL = "SELECT id, email, password_hash FROM app_user WHERE email = %s"

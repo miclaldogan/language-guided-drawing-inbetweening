@@ -21,6 +21,7 @@ Hesap sahibi; sahiplik kökü (FR-01, FR-02).
 | `phone` | `text` | evet |  |  |  |
 | `preferences` | `jsonb` | hayır | `'{}'::jsonb` |  |  |
 | `deletion_requested_at` | `timestamp with time zone` | evet |  |  |  |
+| `terms_accepted_at` | `timestamp with time zone` | evet |  |  | Koşulların ve gizlilik bildiriminin kabul edildiği an (FR-14). |
 
 **Kısıtlar:**
 
@@ -320,6 +321,25 @@ Biten ve başarısız üretim bildirimi (FR-37).
 - `notification_user_id_fkey` (FK): `FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE  — silme: CASCADE`
 - `notification_pkey` (PK): `PRIMARY KEY (id)`
 
+## `oauth_signup`
+
+Sağlayıcıdan ilk kez gelen kişinin onay bekleyen, kısa ömürlü kaydı; onaylanmadan hesap açılmaz (FR-14).
+
+| Sütun | Tip | Null | Varsayılan | Anahtar | Açıklama |
+| --- | --- | --- | --- | --- | --- |
+| `token_hash` | `bytea` | hayır |  | PK |  |
+| `provider` | `text` | hayır |  |  |  |
+| `subject` | `text` | hayır |  |  |  |
+| `email` | `text` | hayır |  |  |  |
+| `name` | `text` | evet |  |  |  |
+| `expires_at` | `timestamp with time zone` | hayır |  |  |  |
+
+**Kısıtlar:**
+
+- `oauth_signup_provider_valid` (CHECK): `CHECK ((provider = ANY (ARRAY['google'::text, 'github'::text])))`
+- `oauth_signup_token_hash_len` (CHECK): `CHECK ((octet_length(token_hash) = 32))`
+- `oauth_signup_pkey` (PK): `PRIMARY KEY (token_hash)`
+
 ## `oauth_state`
 
 Tek kullanımlık OAuth state ve PKCE doğrulayıcısı.
@@ -445,6 +465,7 @@ Roller `NOLOGIN` grup rolleridir; giriş hesapları dağıtımda üye yapılır.
 | `cue_api` | `login_challenge` | DELETE, INSERT, SELECT, UPDATE | — |
 | `cue_api` | `mfa_method` | DELETE, INSERT, SELECT, UPDATE | — |
 | `cue_api` | `notification` | SELECT | `read_at` |
+| `cue_api` | `oauth_signup` | DELETE, INSERT, SELECT | — |
 | `cue_api` | `oauth_state` | DELETE, INSERT, SELECT, UPDATE | — |
 | `cue_api` | `one_time_code` | DELETE, INSERT, SELECT, UPDATE | — |
 | `cue_api` | `password_reset` | DELETE, INSERT, SELECT | `used_at` |
@@ -463,6 +484,7 @@ Roller `NOLOGIN` grup rolleridir; giriş hesapları dağıtımda üye yapılır.
 | `cue_maintenance` | `email_token` | DELETE, SELECT | — |
 | `cue_maintenance` | `login_challenge` | DELETE, SELECT | — |
 | `cue_maintenance` | `notification` | SELECT | `mailed_at` |
+| `cue_maintenance` | `oauth_signup` | DELETE, SELECT | — |
 | `cue_maintenance` | `oauth_state` | DELETE, SELECT | — |
 | `cue_maintenance` | `one_time_code` | DELETE, SELECT | — |
 | `cue_maintenance` | `password_reset` | DELETE, SELECT | — |

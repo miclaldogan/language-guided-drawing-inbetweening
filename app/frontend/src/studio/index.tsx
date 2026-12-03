@@ -4,7 +4,7 @@ import "./base.css"
 import "./studio.css"
 import { Account } from "./account"
 import { ReauthHost } from "./account/reauth"
-import { Enter, Forgot, Reset, TwoStep, VerifyEmail } from "./auth"
+import { Enter, FinishSignUp, Forgot, Reset, TwoStep, VerifyEmail } from "./auth"
 import { Create } from "./create"
 import { Drawings, Trash } from "./drawings"
 import { Help, Privacy, Terms } from "./pages"
@@ -29,6 +29,7 @@ export default function Studio() {
             <Route path="login" element={<Enter create={false} />} />
             <Route path="register" element={<Enter create />} />
             <Route path="forgot-password" element={<Forgot />} />
+            <Route path="finish-sign-up" element={<FinishSignUp />} />
             <Route path="two-step" element={<TwoStep />} />
             <Route path="verify-email" element={<VerifyEmail />} />
             <Route path="privacy" element={<Privacy />} />

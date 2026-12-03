@@ -80,7 +80,10 @@ def erase_account(conn, store: MediaStore, user: dict) -> None:
 
 def run_once(conn, store: MediaStore, settings: Settings) -> dict[str, int]:
     count = {"lost": conn.execute(LOST).rowcount, "mailed": mail_notifications(conn, settings)}
-    for table in ("auth_session", "email_token", "one_time_code", "login_challenge", "oauth_state"):
+    for table in (
+        "auth_session", "email_token", "one_time_code", "login_challenge", "oauth_state",
+        "oauth_signup",
+    ):  # fmt: skip
         count[table] = conn.execute(
             f"DELETE FROM {table} WHERE expires_at < clock_timestamp()"
         ).rowcount

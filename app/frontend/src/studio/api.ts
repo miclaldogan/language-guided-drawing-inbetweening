@@ -72,7 +72,10 @@ const post = <T = void>(path: string, body?: unknown, headers?: Record<string, s
 export const api = {
   me: () => call<User>("GET", "/auth/me"),
   login: (email: string, password: string) => post<Login>("/auth/login", { email, password }),
-  register: (email: string, password: string, display_name: string | null) => post<User>("/auth/register", { email, password, display_name }),
+  register: (email: string, password: string, display_name: string | null) => post<User>("/auth/register", { email, password, display_name, accept_terms: true }),
+  signup: () => call<{ provider: Provider; email: string; name: string | null }>("GET", "/auth/oauth/signup"),
+  finishSignup: (display_name: string | null) => post<User>("/auth/oauth/signup", { display_name, accept_terms: true }),
+  cancelSignup: () => call<void>("DELETE", "/auth/oauth/signup"),
   logout: () => post("/auth/logout"),
   forgot: (email: string) => post("/auth/password/forgot", { email }),
   reset: (token: string, password: string) => post("/auth/password/reset", { token, password }),

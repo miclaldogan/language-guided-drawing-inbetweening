@@ -70,12 +70,20 @@ def go(browser, fake, provider="google", link=False, **change):
     return re.sub(r"^https?://[^/]+", "", r.headers["location"])
 
 
+def join(browser, fake, provider="google", **body):
+    """First visit: confirm the new account."""
+    assert go(browser, fake, provider) == "/finish-sign-up"
+    r = browser.post("/api/auth/oauth/signup", json={"accept_terms": True} | body)
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
 def test_only_configured_providers_are_offered(client, fake):
     assert client.get("/api/auth/providers").json() == {"providers": ["google", "github"]}
 
 
 def test_sign_up_then_sign_in(client, other, fake, settings):
-    assert go(client, fake) == "/app"
+    assert join(client, fake, display_name="Ada L")["display_name"] == "Ada L"
     me = client.get("/api/auth/me").json()
     assert me["email"] == "ada@example.test" and me["email_verified"] and not me["has_password"]
     assert any("Welcome" in m for m in mails(settings))
@@ -86,7 +94,7 @@ def test_sign_up_then_sign_in(client, other, fake, settings):
 
 
 def test_github(client, fake):
-    assert go(client, fake, "github") == "/app"
+    join(client, fake, "github")
     assert client.get("/api/auth/me").json()["email"] == "ada@example.test"
 
 
@@ -138,14 +146,14 @@ def test_link_and_unlink(client, other, fake, settings):
 
 
 def test_an_identity_belongs_to_one_account(client, other, fake, settings):
-    go(client, fake)
+    join(client, fake)
     sign_up(other, "second@example.test")
     verify_email(other, settings)
     assert "problem=taken" in go(other, fake, link=True)
 
 
 def test_last_method_stays_until_a_password_exists(client, fake):
-    go(client, fake)
+    join(client, fake)
     r = client.delete("/api/auth/identities/google")
     assert r.status_code == 409 and r.json()["error"]["code"] == "last_method"
     body = {"new_password": "a good long one"}
@@ -155,8 +163,46 @@ def test_last_method_stays_until_a_password_exists(client, fake):
 
 
 def test_provider_sign_in_still_needs_the_second_step(client, other, fake):
-    go(client, fake)
+    join(client, fake)
     client.post("/api/security/mfa/email")
     assert go(other, fake) == "/two-step"
     assert other.get("/api/auth/me").status_code == 401
     assert other.get("/api/auth/2fa").json()["mfa"] == ["email", "recovery"]
+
+
+@pytest.mark.parametrize("provider", ["google", "github"])
+def test_no_account_before_the_terms_are_accepted(client, other, fake, db, provider):
+    assert go(client, fake, provider) == "/finish-sign-up"
+    waiting = client.get("/api/auth/oauth/signup").json()
+    assert waiting["provider"] == provider and waiting["email"] == "ada@example.test"
+    assert client.get("/api/auth/me").status_code == 401
+    for body in ({}, {"accept_terms": False}, {"accept_terms": True, "email": "x@example.test"}):
+        assert client.post("/api/auth/oauth/signup", json=body).status_code == 422
+    assert other.get("/api/auth/oauth/signup").status_code == 401  # another browser
+    assert other.post("/api/auth/oauth/signup", json={"accept_terms": True}).status_code == 401
+    assert db.scalar("SELECT count(*) FROM app_user") == 0
+    assert client.post("/api/auth/oauth/signup", json={"accept_terms": True}).status_code == 201
+    assert db.scalar("SELECT count(*) FROM app_user WHERE terms_accepted_at IS NOT NULL") == 1
+    assert client.post("/api/auth/oauth/signup", json={"accept_terms": True}).status_code == 401
+
+
+def test_cancelled_sign_up_leaves_nothing(client, fake, db):
+    go(client, fake)
+    assert client.delete("/api/auth/oauth/signup").status_code == 204
+    assert client.get("/api/auth/oauth/signup").status_code == 401
+    assert db.scalar("SELECT count(*) FROM oauth_signup") == 0
+    assert db.scalar("SELECT count(*) FROM app_user") == 0
+
+
+def test_late_sign_up_is_refused(client, fake, db):
+    go(client, fake)
+    db.su.execute("UPDATE oauth_signup SET expires_at = clock_timestamp() - interval '1 second'")
+    assert client.post("/api/auth/oauth/signup", json={"accept_terms": True}).status_code == 401
+
+
+def test_address_taken_while_confirming(client, other, fake, db):
+    go(client, fake)
+    sign_up(other, "ada@example.test")
+    r = client.post("/api/auth/oauth/signup", json={"accept_terms": True})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "email_taken"
+    assert db.scalar("SELECT count(*) FROM identity") == 0

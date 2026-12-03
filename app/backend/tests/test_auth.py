@@ -21,7 +21,8 @@ def test_register_sets_httponly_cookie_and_signs_in(client, db):
 
 def test_cookie_attributes(client):
     response = client.post(
-        "/api/auth/register", json={"email": "a@example.test", "password": "correct horse"}
+        "/api/auth/register",
+        json={"email": "a@example.test", "password": "correct horse", "accept_terms": True},
     )
     header = response.headers["set-cookie"].lower()
     assert "httponly" in header and "samesite=lax" in header and "path=/" in header
@@ -29,7 +30,9 @@ def test_cookie_attributes(client):
 
 def test_register_rejects_bad_input(client):
     def post(email, password):
-        return client.post("/api/auth/register", json={"email": email, "password": password})
+        return client.post(
+            "/api/auth/register", json={"email": email, "password": password, "accept_terms": True}
+        )
 
     assert post("not-an-email", "correct horse").json()["error"]["code"] == "invalid_email"
     assert post("a@example.test", "short").json()["error"]["code"] == "invalid_password"
@@ -96,6 +99,14 @@ def test_cross_site_writes_are_refused(client):
     assert foreign.json()["error"]["code"] == "forbidden_origin"
     assert client.get("/api/auth/me").status_code == 200  # still signed in
     assert client.post("/api/auth/logout", headers={"Origin": ORIGIN}).status_code == 204
+
+
+def test_terms_must_be_accepted_and_the_time_is_kept(client, db):
+    body = {"email": "a@example.test", "password": "correct horse"}
+    for extra in ({}, {"accept_terms": False}):
+        assert client.post("/api/auth/register", json=body | extra).status_code == 422
+    sign_up(client, "a@example.test")
+    assert db.scalar("SELECT count(*) FROM app_user WHERE terms_accepted_at IS NOT NULL") == 1
 
 
 def test_validation_errors_use_the_common_shape(client):
