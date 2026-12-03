@@ -1,13 +1,29 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react"
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom"
 import Cue from "@/lib/cue"
-import { api, ApiError } from "./api"
+import { api, ApiError, type Method, type Provider } from "./api"
 import { useSession } from "./session"
 import { Mark, message, Password, useTitle, useToast } from "./ui"
 
 const MIN = 8
+export const PROVIDER: Record<Provider, string> = { google: "Google", github: "GitHub" }
+export const PROBLEMS: Record<string, (p: string) => string> = {
+  expired: () => "That sign-in took too long or was opened elsewhere. Try again.",
+  cancelled: (p) => `You cancelled at ${p}.`,
+  provider: (p) => `${p} didn’t answer as expected. Try again.`,
+  unverified: (p) => `${p} hasn’t verified your email address, so it can’t be used here.`,
+  exists: (p) => `An account with this email already exists. Log in, then connect ${p} under Account.`,
+  taken: (p) => `This ${p} account is already connected to a Cue account.`,
+}
+export function ProviderIcon({ p }: { p: Provider }) {
+  return p === "google" ? (
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h6a5.1 5.1 0 0 1-2.2 3.3v2.8h3.6c2-1.9 3.2-4.7 3.2-8z" /><path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.7l-3.6-2.8c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.2-4.6H2.1v2.9A11 11 0 0 0 12 23z" /><path fill="#FBBC05" d="M5.8 14a6.6 6.6 0 0 1 0-4.2V7H2.1a11 11 0 0 0 0 9.9z" /><path fill="#EA4335" d="M12 5.3c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7l3.7 2.9C6.6 7.300 9.100 5.300 12 5.300z" /></svg>
+  ) : (
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.500 15.600c.400.100.500-.200.500-.400v-1.400c-2.200.500-2.700-1-2.700-1-.400-.900-.900-1.200-.900-1.200-.700-.500.100-.500.100-.500.800.100 1.200.800 1.200.800.700 1.300 1.900.900 2.300.700.100-.500.300-.900.500-1.100-1.800-.200-3.600-.900-3.600-4 0-.900.300-1.600.800-2.100-.100-.200-.400-1 .100-2.100 0 0 .700-.200 2.200.800a7.500 7.500 0 0 1 4 0c1.500-1 2.200-.800 2.200-.800.400 1.100.200 1.900.100 2.100.500.600.800 1.300.800 2.100 0 3.100-1.900 3.700-3.700 3.900.300.300.600.800.600 1.500v2.200c0 .200.100.500.500.400A8 8 0 0 0 8 0z" /></svg>
+  )
+}
 
-function Frame({ title, children }: { title: string; children: ReactNode }) {
+export function Frame({ title, children }: { title: string; children: ReactNode }) {
   useTitle(title)
   const strip = useMemo(() => Cue.framesFromPlan(Cue.parseInstruction(Cue.EXAMPLES[0])).map((p) => Cue.drawFigure(p, { width: 4, label: "" })), [])
   const [settling, setSettling] = useState(true)
@@ -53,6 +69,10 @@ export function Enter({ create }: { create: boolean }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<{ field: "email" | "password" | "form"; text: string } | null>(null)
   useEffect(() => setError(null), [create])
+  const [providers, setProviders] = useState<Provider[]>([])
+  useEffect(() => { api.providers().then((p) => setProviders(p.providers), () => {}) }, [])
+  const back = new URLSearchParams(useLocation().search)
+  const problem = PROBLEMS[back.get("problem") ?? ""]?.(back.get("provider") === "github" ? "GitHub" : "Google")
   if (ready && user) return <Navigate to={from} replace />
 
   async function submit(e: FormEvent) {
@@ -63,7 +83,12 @@ export function Enter({ create }: { create: boolean }) {
     if (problem) return fail("password", problem)
     setBusy(true); setError(null)
     try {
-      setUser(create ? await api.register(email, password, name.trim() || null) : await api.login(email, password))
+      if (create) setUser(await api.register(email, password, name.trim() || null))
+      else {
+        const r = await api.login(email, password)
+        if (!r.user) return navigate("/two-step", { state: { from }, replace: true })
+        setUser(r.user)
+      }
       navigate(from, { replace: true })
     } catch (err) {
       const code = err instanceof ApiError ? err.code : ""
@@ -84,6 +109,13 @@ export function Enter({ create }: { create: boolean }) {
           <button type="button" aria-selected={!create} aria-current={!create ? "page" : undefined} onClick={() => navigate("/login", { state: { from }, replace: true })}>Log in</button>
           <button type="button" aria-selected={create} aria-current={create ? "page" : undefined} onClick={() => navigate("/register", { state: { from }, replace: true })}>Create account</button>
         </nav>
+        {problem && !error && <div className="alert alert--neg" role="alert"><strong>{problem}</strong></div>}
+        {providers.length > 0 && (
+          <>
+            <div className="auth__providers">{providers.map((p) => <a key={p} className="btn btn--lg" href={`/api/auth/oauth/${p}/start`}><ProviderIcon p={p} />Continue with {PROVIDER[p]}</a>)}</div>
+            <p className="auth__or"><span>or with your email</span></p>
+          </>
+        )}
         {error?.field === "form" && <div className="alert alert--neg" role="alert"><strong>{error.text}</strong></div>}
         {create && <div className="field"><label htmlFor="nm">Name <span className="muted" style={{ fontWeight: 400 }}>(optional)</span></label><input className="input" id="nm" autoComplete="name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></div>}
         <div className="field">
@@ -94,9 +126,86 @@ export function Enter({ create }: { create: boolean }) {
         <Password id="pw" label="Password" value={password} onChange={setPassword} autoComplete={create ? "new-password" : "current-password"} error={error?.field === "password" ? error.text : undefined} describedBy={create ? "rules" : undefined}>
           {!create && <Link to="/forgot-password" state={{ email }}>Forgot password?</Link>}
         </Password>
-        {create && <Rules password={password} email={email} />}
+        {create && <><Rules password={password} email={email} /><p className="auth__note">By creating an account you accept the <Link className="textlink" to="/terms">terms</Link> and the <Link className="textlink" to="/privacy">privacy notice</Link>.</p></>}
         <Submit busy={busy} busyText={create ? "Creating…" : "Logging in…"}>{create ? "Create account" : "Log in"}</Submit>
       </form>
+    </Frame>
+  )
+}
+
+const WAYS: Record<Method, string> = { totp: "Authenticator app", email: "Email code", sms: "Text message", recovery: "Recovery code" }
+export function TwoStep() {
+  const { setUser } = useSession()
+  const navigate = useNavigate()
+  const from = (useLocation().state as { from?: string } | null)?.from ?? "/app"
+  const [ways, setWays] = useState<Method[] | null>(null)
+  const [way, setWay] = useState<Method>("totp")
+  const [sent, setSent] = useState<Method | null>(null)
+  const [code, setCode] = useState("")
+  const [error, setError] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [over, setOver] = useState(false)
+  useEffect(() => { api.secondStep().then((r) => { setWays(r.mfa); setWay(r.mfa[0]) }, () => setOver(true)) }, [])
+  useEffect(() => { setCode(""); setError("") }, [way])
+  const asks = way === "email" || way === "sms"
+  async function send() {
+    setError("")
+    try { await api.sendSecondStep(way as "email" | "sms"); setSent(way) } catch (e) { setError(message(e)) }
+  }
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true); setError("")
+    try {
+      const r = await api.finishSecondStep(way, code.trim())
+      setUser(r.user)
+      navigate(from, { replace: true })
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "challenge_expired") setOver(true)
+      setError(message(err)); setBusy(false)
+    }
+  }
+  return (
+    <Frame title="Two-step verification">
+      <form className="auth__box" onSubmit={submit} noValidate>
+        <h1>Two-step verification</h1>
+        {over ? <><div className="alert alert--neg" role="alert"><strong>{error || "The sign-in took too long."}</strong></div><Link className="btn btn--primary btn--lg" to="/login">Start again</Link></>
+          : ways && (
+            <>
+              {ways.length > 1 && <div className="filter" role="group" aria-label="Method">{ways.map((w) => <button key={w} type="button" aria-pressed={way === w} onClick={() => setWay(w)}>{WAYS[w]}</button>)}</div>}
+              {asks && sent !== way ? <button className="btn btn--primary btn--lg" type="button" onClick={send}>{way === "email" ? "Email me a code" : "Text me a code"}</button> : (
+                <>
+                  <div className="field"><label htmlFor="code">{way === "totp" ? "Code from your app" : way === "recovery" ? "One of your recovery codes" : way === "email" ? "Code from the email" : "Code from the message"}</label>
+                    <input className="input input--code" id="code" autoFocus key={way} autoComplete="one-time-code" inputMode={way === "recovery" ? "text" : "numeric"} maxLength={24} value={code} onChange={(e) => setCode(e.target.value)} aria-invalid={!!error} aria-describedby={error ? "code-e" : undefined} /></div>
+                  <Submit busy={busy} busyText="Checking…">Continue</Submit>
+                </>
+              )}
+              {error && <p className="err" id="code-e" role="alert">{error}</p>}
+              {asks && sent === way && <p className="auth__note">{import.meta.env.DEV && <>No mail or SMS service set up? <a className="textlink" href="/__outbox" target="_blank" rel="noreferrer">Open the local outbox</a>. </>}<button className="textlink" type="button" onClick={send}>Send another code</button></p>}
+            </>
+          )}
+      </form>
+    </Frame>
+  )
+}
+
+export function VerifyEmail() {
+  const { user, retry } = useSession()
+  const { hash } = useLocation()
+  const [token] = useState(() => new URLSearchParams(hash.slice(1)).get("token") ?? "")
+  const [state, setState] = useState<"" | "done" | string>("")
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { if (hash) window.history.replaceState(window.history.state, "", "/verify-email") }, [hash])
+  return (
+    <Frame title="Confirm your email">
+      <div className="auth__box">
+        <h1>{state === "done" ? "Your email is confirmed" : "Confirm your email"}</h1>
+        {state === "done" ? <Link className="btn btn--primary btn--lg" to={user ? "/app" : "/login"}>{user ? "Open the studio" : "Log in"}</Link>
+          : state || !token ? <><div className="alert alert--neg" role="alert"><strong>{state || "This link is invalid or has expired."}</strong></div><Link className="btn btn--primary btn--lg" to="/app/account">Send a new link</Link></>
+          : <button className="btn btn--primary btn--lg" type="button" disabled={busy} onClick={async () => {
+              setBusy(true)
+              try { await api.verifyEmail(token); setState("done"); retry() } catch (e) { setState(message(e)) }
+            }}>Confirm this address</button>}
+      </div>
     </Frame>
   )
 }

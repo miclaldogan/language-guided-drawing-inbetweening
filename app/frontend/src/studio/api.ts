@@ -1,6 +1,19 @@
-export type User = { id: string; email: string; display_name: string | null }
+export type Prefs = { time_zone?: string; reduced_motion?: boolean; mail_job_done?: boolean; mail_job_failed?: boolean; canvas_width?: number; canvas_height?: number }
+export type User = {
+  id: string; email: string; display_name: string | null; username: string | null; bio: string | null
+  email_verified: boolean; phone: string | null; preferences: Prefs; has_avatar: boolean; has_password: boolean
+  deletion_requested_at: string | null
+}
+export type Method = "totp" | "email" | "sms" | "recovery"
+export type Login = { user: User | null; mfa: Method[] }
+export type Provider = "google" | "github"
+export type Security = { has_password: boolean; identities: { provider: Provider; email: string; created_at: string }[]; mfa: Method[]; recovery_codes_left: number; phone: string | null; recent: boolean }
+export type DeviceSession = { id: string; user_agent: string | null; ip: string | null; created_at: string; last_seen_at: string; current: boolean }
+export type SecurityEvent = { kind: string; detail: string | null; ip: string | null; user_agent: string | null; created_at: string }
+export type Notice = { id: string; job_id: string | null; kind: "job_done" | "job_failed"; command_text: string | null; created_at: string; read_at: string | null }
+export type Project = { id: string; title: string; width: number; height: number; version: number; created_at: string; updated_at: string; trashed_at: string | null }
 export type Kind = "start_drawing" | "end_drawing"
-export type Drawing = { id: string; kind: Kind; content_type: string; byte_size: number; width: number; height: number; created_at: string; title: string | null; job_id: string | null }
+export type Drawing = { id: string; kind: Kind; content_type: string; byte_size: number; width: number; height: number; created_at: string; title: string | null; job_id: string | null; favourite: boolean; collection: string | null; trashed_at: string | null }
 export type Event = { order: number; action: string; region: string; span?: [number, number] | null }
 export type Plan = { schema_version?: 1; source: string; events: Event[] }
 export type Status = "queued" | "running" | "done" | "failed" | "cancelled"
@@ -47,19 +60,72 @@ async function call<T>(method: string, path: string, body?: unknown, headers: Re
   throw new ApiError(res.status, data?.error?.code ?? "unknown", offline ? "The server isn’t available right now. Try again in a moment." : data?.error?.message ?? "Something went wrong.")
 }
 
+async function blob(path: string): Promise<Blob> {
+  const res = await fetch(`/api${path}`, { credentials: "same-origin" }).catch(() => null)
+  if (res?.ok) return res.blob()
+  const data = await res?.json().catch(() => null)
+  throw new ApiError(res?.status ?? 0, data?.error?.code ?? "offline", data?.error?.message ?? "The server didn’t answer. Try again.")
+}
+
 const post = <T = void>(path: string, body?: unknown, headers?: Record<string, string>) => call<T>("POST", path, body, headers)
 
 export const api = {
   me: () => call<User>("GET", "/auth/me"),
-  login: (email: string, password: string) => post<User>("/auth/login", { email, password }),
+  login: (email: string, password: string) => post<Login>("/auth/login", { email, password }),
   register: (email: string, password: string, display_name: string | null) => post<User>("/auth/register", { email, password, display_name }),
   logout: () => post("/auth/logout"),
   forgot: (email: string) => post("/auth/password/forgot", { email }),
   reset: (token: string, password: string) => post("/auth/password/reset", { token, password }),
   changePassword: (current_password: string, new_password: string) => post("/auth/password/change", { current_password, new_password }),
-  rename: (display_name: string | null) => call<User>("PATCH", "/auth/me", { display_name }),
+  updateMe: (body: Partial<Pick<User, "display_name" | "username" | "bio">> & { preferences?: Prefs }) => call<User>("PATCH", "/auth/me", body),
+  providers: () => call<{ providers: Provider[] }>("GET", "/auth/providers"),
+  secondStep: () => call<Login>("GET", "/auth/2fa"),
+  sendSecondStep: (method: "email" | "sms") => post("/auth/2fa/send", { method }),
+  finishSecondStep: (method: Method, code: string) => post<Login>("/auth/2fa", { method, code }),
+  reauth: (body: { password?: string; code?: string }) => post("/auth/reauth", body),
+  sendReauth: () => post("/auth/reauth/send"),
+  verifyEmail: (token: string) => post("/auth/email/verify", { token }),
+  resendVerification: () => post("/auth/email/resend"),
+  changeEmail: (email: string) => post("/auth/email/change", { email }),
+  link: (p: Provider) => post<{ url: string }>(`/auth/oauth/${p}/link`),
+  unlink: (p: Provider) => call<void>("DELETE", `/auth/identities/${p}`),
 
-  drawings: () => call<Drawing[]>("GET", "/assets"),
+  security: () => call<Security>("GET", "/security"),
+  addPassword: (new_password: string) => post("/security/password", { new_password }),
+  sessions: () => call<DeviceSession[]>("GET", "/security/sessions"),
+  endSession: (id?: string) => call<void>("DELETE", `/security/sessions${id ? `/${id}` : ""}`),
+  events: () => call<SecurityEvent[]>("GET", "/security/events"),
+  beginTotp: () => post<{ secret: string; uri: string; qr_svg: string }>("/security/totp"),
+  confirmTotp: (code: string) => post<{ codes: string[] }>("/security/totp/confirm", { code }),
+  enableEmailCodes: () => post<{ codes: string[] }>("/security/mfa/email"),
+  sendPhone: (phone: string) => post("/security/phone", { phone }),
+  confirmPhone: (code: string) => post<{ codes: string[] }>("/security/phone/confirm", { code }),
+  disableMfa: (m: Method) => call<void>("DELETE", `/security/mfa/${m}`),
+  renewCodes: () => post<{ codes: string[] }>("/security/recovery-codes"),
+
+  setAvatar: (file: Blob) => { const f = new FormData(); f.set("file", file, "avatar"); return call<void>("PUT", "/account/avatar", f) },
+  removeAvatar: () => call<void>("DELETE", "/account/avatar"),
+  exportData: () => blob("/account/export"),
+  deleteAccount: () => post("/account/delete"),
+  restoreAccount: () => post("/account/restore"),
+  notices: () => call<Notice[]>("GET", "/account/notifications"),
+  readNotices: () => post("/account/notifications/read"),
+
+  projects: (trashed = false) => call<Project[]>("GET", `/projects?trashed=${trashed}`),
+  project: (id: string) => call<Project>("GET", `/projects/${id}`),
+  createProject: (title: string, width: number, height: number) => post<Project>("/projects", { title, width, height }),
+  updateProject: (id: string, body: { title?: string; trashed?: boolean }) => call<Project>("PATCH", `/projects/${id}`, body),
+  deleteProject: (id: string) => call<void>("DELETE", `/projects/${id}`),
+  projectFile: (id: string, version?: number) => blob(`/projects/${id}/content${version ? `?version=${version}` : ""}`),
+  projectVersions: (id: string) => call<{ number: number; byte_size: number; created_at: string }[]>("GET", `/projects/${id}/versions`),
+  saveProject: (id: string, base: number, width: number, height: number, file: Blob, preview: Blob) => {
+    const f = new FormData()
+    f.set("base_version", String(base)); f.set("width", String(width)); f.set("height", String(height))
+    f.set("file", file, "project.zip"); f.set("preview", preview, "preview.png")
+    return call<Project>("PUT", `/projects/${id}/content`, f)
+  },
+
+  drawings: (trashed = false) => call<Drawing[]>("GET", `/assets?trashed=${trashed}`),
   upload: (kind: Kind, file: Blob, title: string) => {
     const form = new FormData()
     form.set("kind", kind)
@@ -67,7 +133,7 @@ export const api = {
     if (title) form.set("title", title.slice(0, 120))
     return post<Drawing>("/assets", form)
   },
-  renameDrawing: (id: string, title: string) => call<Drawing>("PATCH", `/assets/${id}`, { title }),
+  updateDrawing: (id: string, body: { title?: string; favourite?: boolean; collection?: string | null; trashed?: boolean }) => call<Drawing>("PATCH", `/assets/${id}`, body),
   copyDrawing: (id: string, kind: Kind) => post<Drawing>(`/assets/${id}/copy`, { kind }),
   deleteDrawing: (id: string) => call<void>("DELETE", `/assets/${id}`),
 

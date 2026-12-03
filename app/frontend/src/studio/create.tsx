@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type DragEvent } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ArrowDown, ArrowLeftRight, ArrowRight, ArrowUp, ChevronLeft, ChevronRight, Images, PenLine, TriangleAlert, Upload, X } from "lucide-react"
 import { api, drawingUrl, type Drawing, type Kind, type Plan, type Vocabulary } from "./api"
-import { bareName, checkFile, name, Pad, Picker } from "./drawings"
+import { bareName, checkFile, name, Picker, useNewDrawing } from "./drawings"
 import { message, useLoad, useTitle, useToast } from "./ui"
 
 const KEY = "cue-draft"
@@ -77,7 +77,7 @@ export function Create({ owner }: { owner: string }) {
     <div className="builder">
       <header className="btop">
         <Link className="btn btn--ghost btn--icon" to="/app/animations" aria-label="Back to animations"><ChevronLeft /></Link>
-        <span className="btop__name">New animation</span><span className="pill pill--draft">Draft</span>
+        <h1 className="btop__name">New animation</h1><span className="pill pill--draft">Draft</span>
         <ol className="stepper" aria-label="Steps">{["Drawings", "Motion", "Generate"].map((n, i) => <li key={n} aria-current={i === step ? "step" : undefined} className={i < step ? "is-done" : ""}>{n}</li>)}</ol>
         <div className="btop__end">
           <span className="btop__why" role="status">{why}</span>
@@ -191,7 +191,8 @@ function Slot({ kind, value, other, onChange }: { kind: Kind; value: Drawing | n
   const [busy, setBusy] = useState("")
   const [error, setError] = useState("")
   const [over, setOver] = useState(false)
-  const [open, setOpen] = useState<"" | "pad" | "pick">("")
+  const [open, setOpen] = useState<"" | "pick">("")
+  const draw = useNewDrawing()
   const input = useRef<HTMLInputElement>(null)
   async function take(file?: File | null) {
     if (!file) return
@@ -212,9 +213,8 @@ function Slot({ kind, value, other, onChange }: { kind: Kind; value: Drawing | n
         : value ? <><div className="drawing"><img src={drawingUrl(value.id)} alt={name(value)} /></div><div className="slot__file"><span>{name(value)} · {value.width} × {value.height}</span><span className="slot__btns"><button className="btn btn--ghost" type="button" onClick={() => onChange(null)}>Remove</button></span></div></>
         : error ? <div className="slot__drop is-err" role="alert"><TriangleAlert /><b style={{ color: "inherit" }}>{error}</b><button className="textlink" type="button" onClick={() => input.current?.click()}>Choose another file</button></div>
         : <div className={`slot__drop${over ? " is-over" : ""}`}><Upload /><span><b>Drop an image or </b><button className="textlink" style={{ fontSize: 14 }} type="button" onClick={() => input.current?.click()}>browse</button></span><span>PNG or JPEG, shown at 8:5</span></div>}
-      {!value && !busy && <div className="slot__alt"><button className="btn" type="button" onClick={() => setOpen("pad")}><PenLine />Draw it here</button><button className="btn" type="button" onClick={() => setOpen("pick")}><Images />My drawings</button></div>}
+      {!value && !busy && <div className="slot__alt"><button className="btn" type="button" onClick={() => draw(label, { for: kind, ...(other && { other: other.id }) }, other ? { width: other.width, height: other.height } : undefined)}><PenLine />Draw it here</button><button className="btn" type="button" onClick={() => setOpen("pick")}><Images />My drawings</button></div>}
       <input ref={input} type="file" accept="image/png,image/jpeg" hidden aria-label={`${label} file`} onChange={(e) => { void take(e.target.files?.[0]); e.target.value = "" }} />
-      {open === "pad" && <Pad title={label} under={other ? drawingUrl(other.id) : null} onClose={() => setOpen("")} onSave={async (png) => onChange(await api.upload(kind, png, label))} />}
       {open === "pick" && <Picker kind={kind} exclude={other ? [other.id] : []} onPick={(d) => { setError(""); onChange(d) }} onClose={() => setOpen("")} />}
     </section>
   )

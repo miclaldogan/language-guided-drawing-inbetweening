@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { Check, CircleAlert, CircleDashed, Eye, EyeOff, LoaderCircle, X } from "lucide-react"
 import { ApiError, type Job, type Status } from "./api"
+import { useSession } from "./session"
 
 export function Mark() {
   return (
@@ -27,13 +28,22 @@ export const message = (e: unknown) => (e instanceof ApiError ? e.message : "Som
 export const jobTitle = (j: Job) => j.command_text?.replace(/\.$/, "") || "Untitled animation"
 export const isActive = (s: Status) => s === "queued" || s === "running"
 
+export function Avatar({ size = 26 }: { size?: number }) {
+  const { user, avatar } = useSession()
+  const name = user!.display_name || user!.email
+  return <span className="avatar" aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.42 }}>{user!.has_avatar ? <img src={`/api/account/avatar?v=${avatar}`} alt="" /> : name[0]?.toLocaleUpperCase("tr")}</span>
+}
+
+let zone: string | undefined
+export const setTimeZone = (z?: string) => { zone = z }
 export function when(iso: string) {
-  const d = new Date(iso), now = new Date()
-  const days = Math.round((new Date(now.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 864e5)
-  const t = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(d)
+  const d = new Date(iso)
+  const day = (x: Date) => Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(x))
+  const days = Math.round((day(new Date()) - day(d)) / 864e5)
+  const t = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: zone }).format(d)
   if (days === 0) return `Today, ${t}`
   if (days === 1) return `Yesterday, ${t}`
-  return `${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(d)}, ${t}`
+  return `${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: zone }).format(d)}, ${t}`
 }
 export function duration(s: number) {
   if (s < 10) return `${s.toFixed(1)} s`

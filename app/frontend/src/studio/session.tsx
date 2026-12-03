@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { Navigate, useLocation } from "react-router-dom"
 import { api, ApiError, whenSignedOut, type User } from "./api"
 
-type Session = { user: User | null; ready: boolean; error: ApiError | null; setUser: (u: User | null) => void; retry: () => void }
+type Session = { user: User | null; ready: boolean; error: ApiError | null; setUser: (u: User | null) => void; retry: () => void; avatar: number; bumpAvatar: () => void }
 const Context = createContext<Session>(null!)
 export const useSession = () => useContext(Context)
 
@@ -10,12 +10,13 @@ export function SessionHost({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
+  const [avatar, setAvatar] = useState(0)
   const [n, setN] = useState(0)
   useEffect(() => {
     whenSignedOut(() => setUser(null))
     api.me().then((u) => { setUser(u); setError(null) }, (e: ApiError) => setError(e.status === 401 ? null : e)).finally(() => setReady(true))
   }, [n])
-  return <Context.Provider value={{ user, ready, error, setUser, retry: () => { setReady(false); setN(n + 1) } }}>{children}</Context.Provider>
+  return <Context.Provider value={{ user, ready, error, setUser, avatar, bumpAvatar: () => setAvatar(avatar + 1), retry: () => { setReady(false); setN(n + 1) } }}>{children}</Context.Provider>
 }
 
 export function RequireUser({ children }: { children: ReactNode }) {

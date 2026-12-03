@@ -1,15 +1,20 @@
+import { lazy, Suspense } from "react"
 import { Navigate, Outlet, Route, Routes } from "react-router-dom"
 import "./base.css"
 import "./studio.css"
 import { Account } from "./account"
-import { Enter, Forgot, Reset } from "./auth"
+import { ReauthHost } from "./account/reauth"
+import { Enter, Forgot, Reset, TwoStep, VerifyEmail } from "./auth"
 import { Create } from "./create"
-import { Drawings } from "./drawings"
+import { Drawings, Trash } from "./drawings"
+import { Help, Privacy, Terms } from "./pages"
 import { JobPage } from "./job"
 import { Animations, Overview } from "./library"
 import { RequireUser, SessionHost, useSession } from "./session"
 import { Shell } from "./shell"
 import { ToastHost } from "./ui"
+
+const DrawStudio = lazy(() => import("./draw"))
 
 function NewAnimation() {
   return <Create owner={useSession().user!.id} />
@@ -24,15 +29,22 @@ export default function Studio() {
             <Route path="login" element={<Enter create={false} />} />
             <Route path="register" element={<Enter create />} />
             <Route path="forgot-password" element={<Forgot />} />
+            <Route path="two-step" element={<TwoStep />} />
+            <Route path="verify-email" element={<VerifyEmail />} />
+            <Route path="privacy" element={<Privacy />} />
+            <Route path="terms" element={<Terms />} />
+            <Route path="help" element={<Help />} />
             <Route path="reset-password" element={<Reset />} />
-            <Route element={<RequireUser><Outlet /></RequireUser>}>
+            <Route element={<RequireUser><ReauthHost><Outlet /></ReauthHost></RequireUser>}>
+              <Route path="app/draw/:id" element={<Suspense fallback={<div className="boot">Opening the drawing studio…</div>}><DrawStudio /></Suspense>} />
               <Route path="app/new" element={<NewAnimation />} />
               <Route path="app" element={<Shell />}>
                 <Route index element={<Overview />} />
                 <Route path="animations" element={<Animations />} />
                 <Route path="animations/:id" element={<JobPage />} />
                 <Route path="drawings" element={<Drawings />} />
-                <Route path="account" element={<Account />} />
+                <Route path="trash" element={<Trash />} />
+                <Route path="account/:tab?" element={<Account />} />
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
-import { ChevronLeft, ChevronRight, Download, Info, Pause, Play, Plus, Trash2 } from "lucide-react"
+import { ChevronLeft, ChevronRight, Copy, Download, Info, Pause, Play, RotateCw, Trash2 } from "lucide-react"
 import { api, drawingUrl, frameUrl, type Job } from "./api"
+import { stash } from "./drawings"
+import { useSession } from "./session"
 import { Confirm, duration, Failed, isActive, jobTitle, message, Pill, useLoad, usePoll, useTitle, useToast, when } from "./ui"
 
 export function JobPage() {
@@ -11,12 +13,24 @@ export function JobPage() {
   const { data: job, error, reload } = useLoad(() => api.job(id), id)
   const vocabulary = useLoad(api.vocabulary)
   const [ask, setAsk] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const { user } = useSession()
   usePoll(!!job && isActive(job.status), reload, 1000)
   useTitle(job ? jobTitle(job) : "Animation")
   if (error && !job) return error.status === 404 || error.status === 422 ? <div className="empty"><p>This animation doesn’t exist, or it was deleted.</p><Link className="btn" to="/app/animations">Back to animations</Link></div> : <Failed what="The animation" error={error} retry={reload} />
   if (!job) return <div className="skel" style={{ aspectRatio: "8/5", maxWidth: 900 }} aria-busy="true" />
   const label = (a: string) => vocabulary.data?.actions.find((x) => x.id === a)?.label ?? a.replace(/_/g, " ")
   const n = job.plan?.events.length ?? 0
+  // The same drawings, words and plan again. An animation owns its drawings, so they are copied.
+  async function again(edit: boolean) {
+    setBusy(true)
+    try {
+      const [start, end] = await Promise.all([api.copyDrawing(job!.start_asset_id, "start_drawing"), api.copyDrawing(job!.end_asset_id, "end_drawing")])
+      if (edit) { stash(user!.id, "start_drawing", start, { text: job!.command_text ?? "" }); stash(user!.id, "end_drawing", end); navigate("/app/new"); return }
+      const { job_id } = await api.submit(crypto.randomUUID(), start.id, end.id, job!.command_text, job!.plan)
+      navigate(`/app/animations/${job_id}`)
+    } catch (e) { toast(message(e)) } finally { setBusy(false) }
+  }
   return (
     <>
       <div className="dhead">
@@ -24,8 +38,10 @@ export function JobPage() {
         <div className="titlerow__acts">
           {isActive(job.status) ? <button className="btn" type="button" onClick={async () => { try { await api.cancel(job.id) } catch (e) { toast(message(e)) } await reload() }}>Cancel</button>
             : <button className="btn btn--danger" type="button" onClick={() => setAsk(true)}><Trash2 />Delete</button>}
-          <Link className="btn" to="/app/new"><Plus />New animation</Link>
+          {(job.status === "failed" || job.status === "cancelled") && <button className="btn btn--primary" type="button" disabled={busy} onClick={() => again(false)}><RotateCw />Try again</button>}
+          <button className="btn" type="button" disabled={busy} onClick={() => again(true)}><Copy />Duplicate and edit</button>
           {job.status === "done" && <a className="btn btn--primary" href={`/api/jobs/${job.id}/video?download=true`} download><Download />Download MP4</a>}
+          {job.status === "done" && <a className="btn" href={`/api/jobs/${job.id}/frames.zip`} download>Frames (ZIP)</a>}
         </div>
       </div>
       <div className="dgrid">
@@ -72,7 +88,7 @@ function Progress({ job }: { job: Job }) {
         <div className="ticks-wrap"><div className="ticks" aria-hidden="true">{Array.from({ length: 16 }, (_, i) => <span key={i} className={i === 0 || i === 15 ? "k" : ""} style={{ "--i": i } as CSSProperties} />)}</div></div>
         <figure><div className="drawing"><img src={drawingUrl(job.end_asset_id)} alt="End drawing" /></div><figcaption>Frame 16, yours</figcaption></figure>
       </div>
-      {job.status === "failed" && <div className="alert alert--neg" role="alert" style={{ marginTop: 16 }}><strong>{job.error_message}</strong>Your drawings are safe. You can use them again from My drawings.<div className="alert__actions"><Link className="btn" to="/app/new">Try again</Link></div></div>}
+      {job.status === "failed" && <div className="alert alert--neg" role="alert" style={{ marginTop: 16 }}><strong>{job.error_message}</strong>Your drawings are safe.</div>}
       {active && <p className="note"><Info />You can leave this page. The animation will be in your library.</p>}
     </section>
   )
@@ -97,7 +113,7 @@ function Player({ job }: { job: Job }) {
     return () => { alive = false; setReady(0) }
   }, [job.id, n])
   useEffect(() => {
-    if (ready === n && !started.current && !matchMedia("(prefers-reduced-motion: reduce)").matches) { started.current = true; setPlaying(true) }
+    if (ready === n && !started.current && !matchMedia("(prefers-reduced-motion: reduce)").matches && !document.documentElement.hasAttribute("data-calm")) { started.current = true; setPlaying(true) }
   }, [ready, n])
   useEffect(() => {
     if (!playing) return
