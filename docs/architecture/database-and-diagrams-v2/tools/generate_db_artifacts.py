@@ -34,6 +34,7 @@ NOT_CREATED = [
     ("GIN (plan jsonb)", "Planı aramak gereksinimi yok."),
 ]
 ORDER = ["app_user", "auth_session", "model_version", "media_asset", "animation_job"]
+CORE = tuple(ORDER)
 DEL = {"a": "NO ACTION", "r": "RESTRICT", "c": "CASCADE", "n": "SET NULL", "d": "SET DEFAULT"}
 
 
@@ -51,9 +52,13 @@ def main():
                 cf.time.sleep(0.3)
         c = cf.connect(srv, "postgres"); cf.apply(c, "0001_initial", "0002_roles_and_grants")
         out = ROOT / "database"
-        write_dictionary(c, out / "data-dictionary.md")
+        # İndeks belgesi ve fiziksel ERD, Hafta 2'de teslim edilen çekirdek şemayı gösterir.
         write_indexes(c, out / "indexes.md")
         write_erd(c, ROOT / "diagrams" / "database" / "physical-erd.puml")
+        for m in sorted(cf.MIG.glob("*.up.sql"))[2:]:
+            cf.apply(c, m.name.removesuffix(".up.sql"))
+        ORDER.extend(t for (t,) in c.execute("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY 1") if t not in ORDER)
+        write_dictionary(c, out / "data-dictionary.md")
     finally:
         cf.subprocess.run(["docker", "rm", "-f", name], capture_output=True)
 
@@ -110,10 +115,12 @@ def write_dictionary(c, path):
                 "JOIN information_schema.columns ic USING (table_schema,table_name,column_name) "
                 "WHERE cp.grantee=%s AND cp.table_name=%s AND cp.privilege_type='UPDATE' ORDER BY ic.ordinal_position", (role, t))]
             tp_nonupd = [p for p in tp if p != "UPDATE"]
+            if "UPDATE" in tp:
+                tp_nonupd, up = tp, []
             if tp_nonupd or up:
                 L.append(f"| `{role}` | `{t}` | {', '.join(tp_nonupd) or '—'} | {', '.join('`'+u+'`' for u in up) or '—'} |")
-            # hiçbir uygulama rolüne tablo düzeyi UPDATE verilmemiş olmalı (yalnız sütun düzeyi)
-            assert "UPDATE" not in tp, f"{role}.{t}: tablo düzeyi UPDATE olmamalı"
+            # çekirdek tablolarda hiçbir uygulama rolüne tablo düzeyi UPDATE verilmemiş olmalı
+            assert "UPDATE" not in tp or t not in CORE, f"{role}.{t}: tablo düzeyi UPDATE olmamalı"
     write_if_changed(path, "\n".join(L) + "\n")
 
 

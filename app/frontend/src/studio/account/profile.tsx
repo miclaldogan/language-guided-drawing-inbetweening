@@ -45,7 +45,11 @@ export function Profile() {
 function usePrefs() {
   const { user, setUser } = useSession()
   const toast = useToast()
-  const set = async (preferences: Prefs) => { try { setUser(await api.updateMe({ preferences })); toast("Saved") } catch (e) { toast(message(e)) } }
+  const set = async (preferences: Prefs) => {
+    const before = user!
+    setUser({ ...before, preferences: { ...before.preferences, ...preferences } })
+    try { setUser(await api.updateMe({ preferences })); toast("Saved") } catch (e) { setUser(before); toast(message(e)) }
+  }
   return [user!.preferences, set] as const
 }
 function Check({ label, help, on, onChange }: { label: string; help?: string; on?: boolean; onChange: (v: boolean) => void }) {

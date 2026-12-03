@@ -6,6 +6,7 @@ import io
 import json
 import secrets
 import zipfile
+from pathlib import Path
 
 import psycopg
 import pytest
@@ -186,3 +187,16 @@ def test_lost_job_is_closed(client, db, keeper, settings):
     )
     assert run_once(keeper, LocalMediaStore(settings.media_root), settings)["lost"] == 1
     assert client.get(f"/api/jobs/{job}").json()["error_code"] == "worker_lost"
+
+
+def test_migration_0004_can_be_undone_and_redone(db):
+    folder = (
+        Path(__file__).parents[3] / "docs/architecture/database-and-diagrams-v2/database/migrations"
+    )
+    with db.su.transaction(force_rollback=True):
+        db.su.execute("TRUNCATE app_user CASCADE")
+        for direction in ("down", "up"):
+            db.su.execute(
+                (folder / f"0004_identity_and_security.{direction}.sql").read_text("utf-8")
+            )
+        assert db.scalar("SELECT count(*) FROM identity") == 0

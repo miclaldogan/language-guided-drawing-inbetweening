@@ -26,6 +26,10 @@ from .schemas import ErrorResponse
 from .vault import Vault
 
 log = logging.getLogger("cue.http")
+log.setLevel(logging.INFO)
+if not log.handlers:
+    log.addHandler(logging.StreamHandler())
+    log.propagate = False
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 _ERRORS = {code: {"model": ErrorResponse} for code in (401, 403, 404, 409, 413, 422, 429, 500, 501)}
 

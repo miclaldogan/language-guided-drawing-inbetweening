@@ -476,7 +476,7 @@ export class Studio {
     s.box = o.symmetry === "off" ? bounds(pts, b.size * 2 + 4) : this.full
     this.invalidate(union(old, s.box))
   }
-  private get shapeBrush(): Brush { const b = this.brushes.brush; return this.options.shapeFilled && this.options.tool !== "line" ? { ...b, grain: 0, wet: false } : b }
+  private get shapeBrush(): Brush { const b = this.brushes.brush; return this.options.shapeFilled && this.options.tool !== "line" ? { ...b, opacity: 1, grain: 0, wet: false } : b }
   private endShape() {
     const s = this.shape!, r = s.box && clip(s.box, this.w, this.h)
     if (r) this.edit(this.layer, r, () => this.lay(this.layer.g, r, this.shapeBrush, this.layer))

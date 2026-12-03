@@ -17,4 +17,4 @@ RUN useradd --system --create-home cue && mkdir -p /var/lib/cue/media && chown c
 USER cue
 ENV CUE_MEDIA_ROOT=/var/lib/cue/media
 EXPOSE 8000
-CMD ["uvicorn", "cue_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "cue_api.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

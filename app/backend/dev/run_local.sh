@@ -46,7 +46,7 @@ SQL
 "$python" -m cue_api.worker register
 
 trap 'kill $(jobs -p) 2>/dev/null || true' EXIT
-"$python" -m uvicorn --factory cue_api.main:create_app --host 127.0.0.1 --port 8000 &
+"$python" -m uvicorn --factory cue_api.main:create_app --host 127.0.0.1 --port 8000 --no-access-log &  # access lines would hold OAuth codes
 "$python" -m cue_api.worker run &
 "$python" -m cue_api.maintenance run &
 (cd "$root/app/frontend" && npm run dev -- --host localhost --port 5173 --strictPort) &

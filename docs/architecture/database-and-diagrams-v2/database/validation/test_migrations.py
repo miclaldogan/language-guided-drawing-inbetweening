@@ -2,7 +2,9 @@
 import subprocess, uuid
 import pytest
 from psycopg import errors as E
-from conftest import connect, apply, sh
+from conftest import MIG, connect, apply, sh
+
+ALL = [p.name.removesuffix(".up.sql") for p in sorted(MIG.glob("*.up.sql"))]
 
 
 def dump(server, dbname):
@@ -19,12 +21,12 @@ def fresh(server):
 
 def test_up_down_up_gives_identical_schema_and_schema_sql_matches(server):
     n1 = fresh(server); c = connect(server, n1)
-    apply(c, "0001_initial", "0002_roles_and_grants")
+    apply(c, *ALL)
     d1 = dump(server, n1)
-    apply(c, "0002_roles_and_grants", "0001_initial", direction="down")
+    apply(c, *reversed(ALL), direction="down")
     left = c.execute("SELECT count(*) FROM pg_tables WHERE schemaname='public'").fetchone()[0]
     assert left == 0
-    apply(c, "0001_initial", "0002_roles_and_grants")
+    apply(c, *ALL)
     assert dump(server, n1) == d1
     # schema.sql (birleşik) ile aynı şema
     n2 = fresh(server); c2 = connect(server, n2)
