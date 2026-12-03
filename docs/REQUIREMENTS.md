@@ -79,8 +79,9 @@ As a user I never see, and never expose, anybody else's drawings or animations.
 
 As an artist I add a start and an end drawing.
 
-- PNG and JPEG, checked by decoding
-- Size limits with clear messages
+- PNG, JPEG, WebP, AVIF, GIF, BMP and TIFF, checked by decoding
+- Small, large and camera-turned pictures are converted instead of refused
+- File size limit with a clear message
 - Drag and drop, file picker, library and drawing board
 
 ## FR-04 English motion instruction
@@ -169,6 +170,8 @@ As a visitor I use an account I already have.
 - Authorization code with PKCE and one-time state
 - Only provider-verified addresses accepted
 - An existing account is never taken over silently
+- A new person confirms the details and accepts the terms before an account exists; cancelling leaves nothing
+- The time of acceptance is stored, also for e-mail sign-up
 - Buttons shown only for configured providers
 
 ## FR-15 Link and unlink sign-in methods

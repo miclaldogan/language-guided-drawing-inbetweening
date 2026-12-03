@@ -15,9 +15,10 @@ export function Pair() {
   )
 }
 
+export const PICTURES = "image/png,image/jpeg,image/webp,image/avif,image/gif,image/bmp,image/tiff"
 export function checkFile(file: File) {
-  if (!["image/png", "image/jpeg"].includes(file.type)) return `${file.name} isn’t a PNG or JPEG.`
-  if (file.size > 10 * 1024 * 1024) return `${file.name} is larger than 10 MB.`
+  if (/\.(hei[cf]|pdf|svg|psd|ora)$/i.test(file.name)) return `${file.name}: export it as PNG or JPEG first.`
+  if (file.size > 25 * 1024 * 1024) return `${file.name} is larger than 25 MB.`
   return ""
 }
 export const bareName = (n: string) => n.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim()
@@ -84,12 +85,12 @@ export function Drawings() {
         <div className="titlerow__acts">
           <button className="btn" type="button" disabled={busy} onClick={() => input.current?.click()}><Upload />{busy ? "Uploading…" : "Upload"}</button>
           <button className="btn btn--primary" type="button" onClick={() => draw("New drawing")}><PenLine />Draw</button>
-          <input ref={input} type="file" accept="image/png,image/jpeg" multiple hidden aria-label="Upload drawings" onChange={(e) => { void add([...(e.target.files ?? [])]); e.target.value = "" }} />
+          <input ref={input} type="file" accept={PICTURES} multiple hidden aria-label="Upload drawings" onChange={(e) => { void add([...(e.target.files ?? [])]); e.target.value = "" }} />
         </div>
       </div>
       {error && !data && <Failed what="Your drawings" error={error} retry={reload} />}
       {!data && !error && <Skeletons n={6} className="draws" />}
-      {empty && <div className="empty"><Pair /><p>No drawings yet. Upload a PNG or JPEG, or draw one here.</p><button className="btn" type="button" onClick={() => draw("New drawing")}><PenLine />Draw</button></div>}
+      {empty && <div className="empty"><Pair /><p>No drawings yet. Upload a picture, or draw one here.</p><button className="btn" type="button" onClick={() => draw("New drawing")}><PenLine />Draw</button></div>}
       {works.length > 0 && (
         <section className="works"><h2>In the studio</h2>
           <div className="draws">

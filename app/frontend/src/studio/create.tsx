@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type DragEvent } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ArrowDown, ArrowLeftRight, ArrowRight, ArrowUp, ChevronLeft, ChevronRight, Images, PenLine, TriangleAlert, Upload, X } from "lucide-react"
 import { api, drawingUrl, type Drawing, type Kind, type Plan, type Vocabulary } from "./api"
-import { bareName, checkFile, name, Picker, useNewDrawing } from "./drawings"
+import { bareName, checkFile, PICTURES, name, Picker, useNewDrawing } from "./drawings"
 import { message, useLoad, useTitle, useToast } from "./ui"
 
 const KEY = "cue-draft"
@@ -90,7 +90,7 @@ export function Create({ owner }: { owner: string }) {
         <div className="bpanels">
           <aside className="panel">
             <div className="panel__group"><h2>Two drawings</h2><p className="help">The first and the last frame of your clip. Cue draws the fourteen in between.</p></div>
-            <div className="panel__group"><h2>What works</h2><ul className="req"><li><span>Format</span><span>PNG, JPEG</span></li><li><span>Size</span><span>up to 10 MB</span></li><li><span>Each side</span><span>256 to 4096 px</span></li><li><span>Output</span><span>512 × 320</span></li></ul></div>
+            <div className="panel__group"><h2>What works</h2><ul className="req"><li><span>Format</span><span>PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF</span></li><li><span>Size</span><span>up to 25 MB</span></li><li><span>Dimensions</span><span>any, resized if needed</span></li><li><span>Output</span><span>512 × 320</span></li></ul></div>
             <div className="panel__group"><h2>Same character</h2><p className="help">Both drawings should show the same character, at the same scale, on a plain background.</p></div>
           </aside>
           <main className="canvas" id="main">
@@ -212,9 +212,9 @@ function Slot({ kind, value, other, onChange }: { kind: Kind; value: Drawing | n
       {busy ? <div className="slot__prog" role="status"><b style={{ fontWeight: 500 }}>{busy}</b><div className="skel" style={{ height: 6 }} /><span className="muted">Uploading…</span></div>
         : value ? <><div className="drawing"><img src={drawingUrl(value.id)} alt={name(value)} /></div><div className="slot__file"><span>{name(value)} · {value.width} × {value.height}</span><span className="slot__btns"><button className="btn btn--ghost" type="button" onClick={() => onChange(null)}>Remove</button></span></div></>
         : error ? <div className="slot__drop is-err" role="alert"><TriangleAlert /><b style={{ color: "inherit" }}>{error}</b><button className="textlink" type="button" onClick={() => input.current?.click()}>Choose another file</button></div>
-        : <div className={`slot__drop${over ? " is-over" : ""}`}><Upload /><span><b>Drop an image or </b><button className="textlink" style={{ fontSize: 14 }} type="button" onClick={() => input.current?.click()}>browse</button></span><span>PNG or JPEG, shown at 8:5</span></div>}
+        : <div className={`slot__drop${over ? " is-over" : ""}`}><Upload /><span><b>Drop an image or </b><button className="textlink" style={{ fontSize: 14 }} type="button" onClick={() => input.current?.click()}>browse</button></span><span>Any common image, shown at 8:5</span></div>}
       {!value && !busy && <div className="slot__alt"><button className="btn" type="button" onClick={() => draw(label, { for: kind, ...(other && { other: other.id }) }, other ? { width: other.width, height: other.height } : undefined)}><PenLine />Draw it here</button><button className="btn" type="button" onClick={() => setOpen("pick")}><Images />My drawings</button></div>}
-      <input ref={input} type="file" accept="image/png,image/jpeg" hidden aria-label={`${label} file`} onChange={(e) => { void take(e.target.files?.[0]); e.target.value = "" }} />
+      <input ref={input} type="file" accept={PICTURES} hidden aria-label={`${label} file`} onChange={(e) => { void take(e.target.files?.[0]); e.target.value = "" }} />
       {open === "pick" && <Picker kind={kind} exclude={other ? [other.id] : []} onPick={(d) => { setError(""); onChange(d) }} onClose={() => setOpen("")} />}
     </section>
   )

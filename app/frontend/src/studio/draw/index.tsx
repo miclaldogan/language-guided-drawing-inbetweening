@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { Brush as BrushIcon, ChevronLeft, Circle, Download, Eraser, FlipHorizontal2, Hand, Lasso, Maximize, Minus, Move, PaintBucket, Pipette, Redo2, RotateCw, Save, Fingerprint, Square, SquareDashed, Type, Undo2, ZoomIn, ZoomOut } from "lucide-react"
 import { api, ApiError, drawingUrl, type Kind, type Project } from "../api"
 import { save as download } from "../account/data"
-import { checkFile, stash } from "../drawings"
+import { checkFile, PICTURES, stash } from "../drawings"
 import { useSession } from "../session"
 import { Dialog, message, useTitle, useToast } from "../ui"
 import { png } from "./engine/canvas"
@@ -237,7 +237,7 @@ function Room({ id }: { id: string }) {
         <div className="ds__tabs" role="group" aria-label="Panel">{[["brush", "Brush"], ["colour", "Colour"], ["layers", "Layers"], ["guides", "Guides"], ["pen", "Pen"]].map(([k, label]) => <button key={k} type="button" aria-pressed={panels && tab === k} onClick={() => { setPanels(!(panels && tab === k)); setTab(k) }}>{label}</button>)}</div>
         {panels && <div className="ds__panel">{tab === "brush" ? <BrushPanel s={s} /> : tab === "colour" ? <ColourPanel s={s} /> : tab === "layers" ? <LayerPanel s={s} /> : tab === "guides" ? <GuidePanel s={s} /> : <PenPanel s={s} />}</div>}
       </aside>
-      <input ref={importing} type="file" hidden accept="image/png,image/jpeg" aria-label="Import picture" onChange={(e) => { const f = e.target.files?.[0]; if (f) void addPicture(f); e.target.value = "" }} />
+      <input ref={importing} type="file" hidden accept={PICTURES} aria-label="Import picture" onChange={(e) => { const f = e.target.files?.[0]; if (f) void addPicture(f); e.target.value = "" }} />
       {menu === "export" && (
         <Dialog title="File" onClose={() => setMenu("")}>
           <div className="ds__menu">

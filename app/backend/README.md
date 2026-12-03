@@ -73,7 +73,7 @@ These are defaults in `cue_api/config.py`, not decisions:
 
 | Setting | Default | Open decision |
 | --- | --- | --- |
-| Upload size and side limits | 10 MB, 256 to 4096 px | D-19 (R1) |
+| Upload size; stored sides | 25 MB, 64 megapixels; scaled to 256 to 4096 px | D-19 (R1) |
 | Active jobs per user | no cap (`0`) | D-07 |
 | Session lifetime | 7 days | – |
 | Plan interpreter | not configured | D-18 |

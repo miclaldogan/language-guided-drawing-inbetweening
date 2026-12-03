@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from .. import queries
 from ..deps import ConnDep, SettingsDep, StoreDep, UserDep
 from ..errors import ApiError, not_found
-from ..images import inspect_drawing
+from ..images import prepare_drawing
 from ..media import new_storage_key
 from ..schemas import AssetCopy, AssetOut, AssetUpdate, InputKind
 
@@ -32,7 +32,7 @@ def upload_drawing(
     title: Annotated[str | None, Form(min_length=1, max_length=120)] = None,
 ):
     data = file.file.read(settings.upload_max_bytes + 1)
-    info = inspect_drawing(data, settings)
+    data, info = prepare_drawing(data, settings)
 
     key = new_storage_key(info.content_type)
     store.put(key, data)  # file first, row second

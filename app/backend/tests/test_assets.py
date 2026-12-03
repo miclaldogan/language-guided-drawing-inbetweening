@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import uuid
 
 import pytest
+from PIL import Image
 
 from helpers import png, sign_up, submit, upload
 
@@ -43,11 +45,8 @@ def test_format_is_taken_from_the_bytes_not_the_name(client):
         (b"", "empty_file", 422),
         (b"this is not an image", "unreadable_image", 422),
         (png()[:200], "unreadable_image", 422),
-        (png(fmt="GIF"), "unsupported_format", 422),
-        (png(100, 100), "unsupported_size", 422),
-        (png(5000, 300), "unsupported_size", 422),
     ],
-    ids=["empty", "text", "truncated", "gif", "too-small", "too-wide"],
+    ids=["empty", "text", "truncated"],
 )
 def test_rejected_uploads_leave_nothing_behind(client, db, settings, data, code, status):
     sign_up(client)
@@ -56,6 +55,76 @@ def test_rejected_uploads_leave_nothing_behind(client, db, settings, data, code,
     assert response.json()["error"]["code"] == code
     assert db.scalar("SELECT count(*) FROM media_asset") == 0
     assert not list((settings.media_root / "assets").rglob("*.*"))
+
+
+@pytest.mark.parametrize(
+    ("sent", "stored"),
+    [
+        ((124, 160), (256, 330)),
+        ((1, 1), (256, 256)),
+        ((300, 30), (2560, 256)),
+        ((5000, 2500), (4096, 2048)),
+        ((5000, 10), (4096, 256)),
+        ((10, 5000), (256, 4096)),
+    ],
+)
+def test_any_size_is_made_to_fit(client, db, sent, stored):
+    sign_up(client)
+    r = _post(client, png(*sent))
+    assert r.status_code == 201, r.text
+    assert (r.json()["width"], r.json()["height"]) == stored
+    content = client.get(f"/api/assets/{r.json()['id']}/content").content
+    assert Image.open(io.BytesIO(content)).size == stored
+    assert db.scalar("SELECT sha256 FROM media_asset") == hashlib.sha256(content).hexdigest()
+
+
+@pytest.mark.parametrize("fmt", ["GIF", "BMP", "TIFF", "WEBP", "AVIF"])
+def test_other_formats_are_converted(client, fmt):
+    sign_up(client)
+    r = _post(client, png(512, 320, 200, fmt))  # dark red, 60 in grey
+    assert r.status_code == 201, r.text
+    assert r.json()["content_type"] in ("image/png", "image/jpeg")
+    content = client.get(f"/api/assets/{r.json()['id']}/content").content
+    assert abs(Image.open(io.BytesIO(content)).convert("L").getpixel((9, 9)) - 60) < 4
+
+
+@pytest.mark.parametrize("mode", ["1", "L", "LA", "P", "RGBA", "I;16", "CMYK"])
+def test_small_pictures_of_every_mode(client, mode):
+    sign_up(client)
+    image = Image.new("L", (60, 90), 255)
+    image = Image.new(mode, (60, 90), 65535) if mode == "I;16" else image.convert(mode)
+    buffer = io.BytesIO()
+    image.save(buffer, "TIFF" if mode == "CMYK" else "PNG")
+    r = _post(client, buffer.getvalue())
+    assert r.status_code == 201, r.text
+    content = client.get(f"/api/assets/{r.json()['id']}/content").content
+    assert Image.open(io.BytesIO(content)).convert("L").getpixel((9, 9)) == 255
+
+
+def test_transparency_is_kept(client):
+    sign_up(client)
+    buffer = io.BytesIO()
+    Image.new("RGBA", (50, 50), (0, 0, 0, 0)).save(buffer, "WEBP")
+    r = _post(client, buffer.getvalue())
+    content = client.get(f"/api/assets/{r.json()['id']}/content").content
+    assert Image.open(io.BytesIO(content)).getpixel((9, 9))[3] == 0
+
+
+def test_camera_rotation_is_applied(client):
+    sign_up(client)
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    buffer = io.BytesIO()
+    Image.new("RGB", (600, 300), "white").save(buffer, "JPEG", exif=exif)
+    body = _post(client, buffer.getvalue()).json()
+    assert (body["width"], body["height"]) == (300, 600)
+
+
+def test_too_many_pixels_are_refused(client, settings):
+    sign_up(client)
+    settings.upload_max_pixels = 1000
+    r = _post(client, png())
+    assert r.status_code == 422 and r.json()["error"]["code"] == "too_many_pixels"
 
 
 def test_oversized_upload_is_refused(app, client, settings):

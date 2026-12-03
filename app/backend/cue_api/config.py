@@ -78,7 +78,8 @@ class Settings(BaseSettings):
     avatar_max_bytes: int = 4 * 1024 * 1024
 
     # Upload limits. Provisional values pending decision D-19 (R1); change them here only.
-    upload_max_bytes: int = Field(default=10 * 1024 * 1024, gt=0)
+    upload_max_bytes: int = Field(default=25 * 1024 * 1024, gt=0)
+    upload_max_pixels: int = Field(default=64_000_000, gt=0)
     upload_min_side: int = Field(default=256, gt=0)
     upload_max_side: int = Field(default=4096, gt=0)
 
