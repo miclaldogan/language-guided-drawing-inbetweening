@@ -1,0 +1,8 @@
+*
+!pyproject.toml
+!README.md
+!src
+!app/backend/pyproject.toml
+!app/backend/cue_api
+!docs/architecture/database-and-diagrams-v2/database/migrations
+**/__pycache__
