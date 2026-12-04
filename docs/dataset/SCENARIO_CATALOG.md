@@ -42,11 +42,11 @@ Each pair is one small scene written twice. Both versions start from the same ne
 
 | Action | Region | Beats | End state | Proposed signal (to validate in S0) |
 | --- | --- | --- | --- | --- |
-| `walk_forward` | travel | 2 | Standing on mark M2, two steps ahead of the start, feet together. | Pose: horizontal position of the ankle midpoint. |
-| `hop_forward` | travel | 1 | Landed on mark M1 with both feet, one jump ahead of the start. | Pose: horizontal position of the ankle midpoint. |
-| `step_back` | travel | 1 | Standing on mark MB, one step behind the start, feet together. | Pose: horizontal position of the ankle midpoint, reversed. |
-| `step_up` | travel | 1 | Standing on the box at mark M1 with both feet. | Pose: height of the ankle midpoint. |
-| `crouch` | level | 1 | Deep squat with the back upright, hips close to the heels. | Pose: hip height above the ankles, in torso lengths, reversed. |
+| `walk_forward` | travel | 2 | Standing on mark M2, two steps ahead of the start, feet together. | Pose: horizontal position of the hip midpoint. |
+| `hop_forward` | travel | 1 | Landed on mark M1 with both feet, one jump ahead of the start. | Pose: horizontal position of the hip midpoint. |
+| `step_back` | travel | 1 | Standing on mark MB, one step behind the start, feet together. | Pose: horizontal position of the hip midpoint, reversed. |
+| `step_up` | travel | 1 | Standing on the box at mark M1 with both feet. | Pose: height of the hip midpoint. |
+| `crouch` | level | 1 | Deep squat with the back upright, hips close to the heels. | Pose: hip height in the frame, in torso lengths, reversed. |
 | `bow` | torso | 1 | Bent forward at the hips by about 60 degrees, legs straight, arms hanging. | Pose: forward inclination of the hip-to-shoulder line. |
 | `look_up` | head | 1 | Chin raised, face toward target T high on the wall ahead. | Pose: upward angle of the ear-to-nose line. |
 | `head_down` | head | 1 | Chin lowered onto the chest. | Pose: downward angle of the ear-to-nose line. |

@@ -1,11 +1,12 @@
 """Pose windows: the data of the first model stage.
 
 Stage one turns a start pose, an end pose and a motion plan into the sixteen poses in
-between. A pose is the eleven landmarks of :data:`POSE_POINTS`, each with x and y. Every
-window is expressed in its own frame of reference: the origin is the ankle midpoint of the
-first frame and the unit is the torso length of the first frame, so a sample does not depend
-on where the performer stood or how far away the camera was. The y axis points down, as in
-the image.
+between. A pose is the nine landmarks of :data:`STAGE_POINTS` (nose, ears, shoulders,
+wrists, hips), each with x and y. Ankles are left out: most recordings are framed above the
+knee. Every window is expressed in its own frame of reference: the origin is the hip midpoint
+of the first frame and the unit is the torso length of the first frame, so a sample does not
+depend on where the performer stood or how far away the camera was. The y axis points down,
+as in the image.
 
 Two sources produce the same :class:`PoseWindow`: landmark files of recorded clips, and the
 synthetic puppet, which stands in until recordings exist.
@@ -33,11 +34,12 @@ from .catalog import Catalog
 from .manifest import Participant, Split, SplitManifest
 from .split import window_split
 
-NUM_JOINTS = len(POSE_POINTS)
+STAGE_POINTS = tuple(name for name in POSE_POINTS if not name.endswith("_ankle"))
+NUM_JOINTS = len(STAGE_POINTS)
 POSE_DIM = NUM_JOINTS * 2
 _PAIRS = [
-    (POSE_POINTS.index(f"left_{part}"), POSE_POINTS.index(f"right_{part}"))
-    for part in ("ear", "shoulder", "wrist", "hip", "ankle")
+    (STAGE_POINTS.index(f"left_{part}"), STAGE_POINTS.index(f"right_{part}"))
+    for part in ("ear", "shoulder", "wrist", "hip")
 ]
 
 
@@ -56,13 +58,13 @@ def to_array(observations: Sequence[Observation]) -> np.ndarray | None:
 
     A landmark hidden on one side of the body takes the position of its visible partner,
     which is what a side-on view shows anyway. A frame with a joint missing on both sides, or
-    no detection at all, makes the whole window unusable.
+    no detection at all, makes the whole window unusable. Ankles are not looked at.
     """
     frames = np.zeros((len(observations), NUM_JOINTS, 2), dtype=np.float32)
     for t, obs in enumerate(observations):
-        if obs.pose is None or any(name not in obs.pose for name in POSE_POINTS):
+        if obs.pose is None or any(name not in obs.pose for name in STAGE_POINTS):
             return None
-        points = [obs.pose[name] for name in POSE_POINTS]
+        points = [obs.pose[name] for name in STAGE_POINTS]
         seen = [point[2] >= MIN_VISIBILITY for point in points]
         for left, right in _PAIRS:
             if not seen[left] and not seen[right]:
@@ -71,23 +73,22 @@ def to_array(observations: Sequence[Observation]) -> np.ndarray | None:
                 points[left] = points[right]
             elif not seen[right]:
                 points[right] = points[left]
-        if not seen[POSE_POINTS.index("nose")]:
+        if not seen[STAGE_POINTS.index("nose")]:
             return None
         frames[t] = [(point[0], point[1]) for point in points]
     return frames
 
 
 def normalize(frames: np.ndarray) -> np.ndarray:
-    """Move the first frame's ankle midpoint to the origin and scale by its torso length."""
-    index = POSE_POINTS.index
+    """Move the first frame's hip midpoint to the origin and scale by its torso length."""
+    index = STAGE_POINTS.index
     first = frames[0]
-    ankles = (first[index("left_ankle")] + first[index("right_ankle")]) / 2
     shoulders = (first[index("left_shoulder")] + first[index("right_shoulder")]) / 2
     hips = (first[index("left_hip")] + first[index("right_hip")]) / 2
     torso = float(np.linalg.norm(shoulders - hips))
     if torso < 1e-6:
         raise ValueError("degenerate pose: shoulders and hips coincide")
-    return ((frames - ankles) / torso).astype(np.float32)
+    return ((frames - hips) / torso).astype(np.float32)
 
 
 def to_observations(poses: np.ndarray) -> list[Observation]:
@@ -96,7 +97,7 @@ def to_observations(poses: np.ndarray) -> list[Observation]:
         Observation(
             pose={
                 name: (float(x), float(y), 1.0)
-                for name, (x, y) in zip(POSE_POINTS, frame, strict=True)
+                for name, (x, y) in zip(STAGE_POINTS, frame, strict=True)
             }
         )
         for frame in poses

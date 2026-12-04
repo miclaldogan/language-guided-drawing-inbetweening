@@ -89,25 +89,32 @@ def _torso(obs: Observation) -> tuple[Point, Point, float] | None:
     return (shoulder, hip, length) if length > 1e-6 else None
 
 
+# The lower-body signals read the hips, not the ankles: most recordings are framed above the
+# knee, and the stage-one pose format has no ankles. Within one fixed shot the hip midpoint
+# travels with the feet, rises onto a box with them and drops in a squat.
+
+
 def _travel(sign: float) -> Callable[[Observation], float]:
     def signal(obs: Observation) -> float:
-        ankles = _mid(obs, "left_ankle", "right_ankle")
-        return math.nan if ankles is None else sign * FORWARD_SIGN * ankles[0]
+        hips = _mid(obs, "left_hip", "right_hip")
+        return math.nan if hips is None else sign * FORWARD_SIGN * hips[0]
 
     return signal
 
 
 def _step_up(obs: Observation) -> float:
-    ankles = _mid(obs, "left_ankle", "right_ankle")
-    return math.nan if ankles is None else -ankles[1]  # image y grows downward
+    hips = _mid(obs, "left_hip", "right_hip")
+    return math.nan if hips is None else -hips[1]  # image y grows downward
 
 
 def _crouch(obs: Observation) -> float:
-    torso, ankles = _torso(obs), _mid(obs, "left_ankle", "right_ankle")
-    if torso is None or ankles is None:
+    """How far the hips have dropped in the frame, in torso lengths; only its change within a
+    shot means anything."""
+    torso = _torso(obs)
+    if torso is None:
         return math.nan
     _, hip, length = torso
-    return -(ankles[1] - hip[1]) / length
+    return hip[1] / length  # image y grows downward: a lower hip is a deeper crouch
 
 
 def _bow(obs: Observation) -> float:

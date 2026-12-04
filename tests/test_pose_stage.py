@@ -10,6 +10,7 @@ import pytest
 from language_guided_drawing_inbetweening.data import Split
 from language_guided_drawing_inbetweening.data.pose import (
     NUM_JOINTS,
+    STAGE_POINTS,
     normalize,
     recorded_pose_windows,
     synthetic_pose_windows,
@@ -24,7 +25,7 @@ from language_guided_drawing_inbetweening.evaluation.order import (
     timing_error,
 )
 from language_guided_drawing_inbetweening.plan import validate_plan
-from language_guided_drawing_inbetweening.preprocessing.signals import POSE_POINTS, Observation
+from language_guided_drawing_inbetweening.preprocessing.signals import Observation
 from language_guided_drawing_inbetweening.preprocessing.synthetic import observation
 
 from pipeline_helpers import CATALOG, participants
@@ -54,10 +55,11 @@ def test_synthetic_set_has_the_planned_size_and_respects_the_split(windows):
 
 
 def test_windows_are_normalised_and_carry_valid_measured_plans(windows):
-    ankle_l, ankle_r = POSE_POINTS.index("left_ankle"), POSE_POINTS.index("right_ankle")
+    hip_l, hip_r = STAGE_POINTS.index("left_hip"), STAGE_POINTS.index("right_hip")
+    assert NUM_JOINTS == 9 and not any("ankle" in name for name in STAGE_POINTS)
     for window in windows[::37]:
         assert window.poses.shape == (16, NUM_JOINTS, 2) and window.poses.dtype == np.float32
-        origin = (window.poses[0, ankle_l] + window.poses[0, ankle_r]) / 2
+        origin = (window.poses[0, hip_l] + window.poses[0, hip_r]) / 2
         assert np.abs(origin).max() < 0.05  # the origin, up to landmark jitter
         assert validate_plan(window.plan) == []
         assert window.plan.action_order == CATALOG.variant(window.scenario_id).order
@@ -67,9 +69,9 @@ def test_repetitions_differ_in_timing_and_people_in_proportions(windows):
     same_scene = [w for w in windows if w.scenario_id == "PR01-A"]
     spans = {w.plan.events[0].span for w in same_scene}
     assert len(spans) > 50
-    leg = POSE_POINTS.index("left_hip")
-    heights = {round(float(w.poses[0, leg, 1]), 1) for w in same_scene}
-    assert len(heights) > 1  # hip height in torso lengths varies between performers
+    nose = STAGE_POINTS.index("nose")
+    heights = {round(float(w.poses[0, nose, 1]), 2) for w in same_scene}
+    assert len(heights) > 1  # head height above the hips, in torso lengths, varies
 
 
 def test_normalise_removes_position_and_camera_distance():
@@ -85,7 +87,7 @@ def test_hidden_landmarks_borrow_the_visible_side_or_reject_the_window():
     x, y, _ = pose["left_wrist"]
     pose["left_wrist"] = (x + 9.0, y, 0.0)
     frames = to_array([Observation(pose=pose)])
-    index = POSE_POINTS.index
+    index = STAGE_POINTS.index
     assert frames[0, index("left_wrist")].tolist() == frames[0, index("right_wrist")].tolist()
 
     pose["right_wrist"] = (x, y, 0.0)

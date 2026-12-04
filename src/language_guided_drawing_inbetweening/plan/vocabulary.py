@@ -53,7 +53,7 @@ _ACTIONS: tuple[Action, ...] = (
         label_tr="ileri yürür",
         end_state_en="Standing on mark M2, two steps ahead of the start, feet together.",
         end_state_tr="İki adım ilerideki M2 işaretinde, ayaklar yan yana.",
-        signal="Pose: horizontal position of the ankle midpoint.",
+        signal="Pose: horizontal position of the hip midpoint.",
         beats=2,
     ),
     Action(
@@ -63,7 +63,7 @@ _ACTIONS: tuple[Action, ...] = (
         label_tr="ileri sıçrar",
         end_state_en="Landed on mark M1 with both feet, one jump ahead of the start.",
         end_state_tr="Bir sıçrama ilerideki M1 işaretine iki ayakla inmiş.",
-        signal="Pose: horizontal position of the ankle midpoint.",
+        signal="Pose: horizontal position of the hip midpoint.",
     ),
     Action(
         id="step_back",
@@ -72,7 +72,7 @@ _ACTIONS: tuple[Action, ...] = (
         label_tr="geri adım atar",
         end_state_en="Standing on mark MB, one step behind the start, feet together.",
         end_state_tr="Bir adım gerideki MB işaretinde, ayaklar yan yana.",
-        signal="Pose: horizontal position of the ankle midpoint, reversed.",
+        signal="Pose: horizontal position of the hip midpoint, reversed.",
     ),
     Action(
         id="step_up",
@@ -81,7 +81,7 @@ _ACTIONS: tuple[Action, ...] = (
         label_tr="basamağa çıkar",
         end_state_en="Standing on the box at mark M1 with both feet.",
         end_state_tr="M1'deki basamağın üstünde, iki ayak basamakta.",
-        signal="Pose: height of the ankle midpoint.",
+        signal="Pose: height of the hip midpoint.",
     ),
     Action(
         id="crouch",
@@ -90,7 +90,7 @@ _ACTIONS: tuple[Action, ...] = (
         label_tr="çömelir",
         end_state_en="Deep squat with the back upright, hips close to the heels.",
         end_state_tr="Sırt dik, kalçalar topuklara yakın derin çömelme.",
-        signal="Pose: hip height above the ankles, in torso lengths, reversed.",
+        signal="Pose: hip height in the frame, in torso lengths, reversed.",
         conflicts_with=frozenset({"bow"}),
     ),
     Action(

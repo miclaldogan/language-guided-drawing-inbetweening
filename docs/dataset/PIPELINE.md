@@ -81,10 +81,11 @@ MediaPipe Pose Landmarker runs on the full-resolution source at the sampled time
 (`landmarks` extra; the model file is downloaded separately). The performer is filmed
 side-on, so each signal uses the midpoint of a left/right landmark pair and falls back to the
 visible side. One raw signal per action is derived as proposed in the vocabulary, oriented so
-that larger means closer to the end state: ankle position for travel, hip height for the
-crouch, torso inclination for the bow, the ear-to-nose line for the head, and the elevation
+that larger means closer to the end state: hip position for travel and the step up, hip
+height for the crouch, torso inclination for the bow, the ear-to-nose line for the head, and the elevation
 angle of the arm. Angles are used for limbs because a wrist height changes slowly at both
-ends of a swing and would make the event look much shorter than it is.
+ends of a swing and would make the event look much shorter than it is. Ankles are not used:
+most recordings are framed above the knee.
 
 ### 5. Events and windows
 

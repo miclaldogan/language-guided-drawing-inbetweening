@@ -9,7 +9,7 @@ The submitted proposal conditions the video model directly on the motion plan (a
 plan module inside ToonCrafter). Three things make that fragile:
 
 - The dataset gives 576 training windows. That is very little for teaching a pretrained video
-  model a new conditioning path, and plenty for learning how eleven landmarks move.
+  model a new conditioning path, and plenty for learning how nine landmarks move.
 - The public ToonCrafter repository documents inference only. Whether its code can be
   trained as-is is unknown, and renting a 24 GB GPU is not yet arranged.
 - Order has to be measured. On poses it is a direct calculation; on generated drawings it
@@ -35,9 +35,10 @@ in its start pose, 1 = arrived). The output is a correction added to the straigh
 between the two poses, zeroed at both ends, so an untrained model is exactly linear
 interpolation and the first and last frame always equal the inputs.
 
-A pose is eleven landmarks (nose, ears, shoulders, wrists, hips, ankles). Each window is
-expressed relative to its own first frame: origin at the ankle midpoint, unit the torso
-length.
+A pose is nine landmarks (nose, ears, shoulders, wrists, hips). Ankles are left out because
+most recordings are framed above the knee (in the 2026-12-03 pilots ankles were visible in
+about one frame in ten). Each window is expressed relative to its own first frame: origin at
+the hip midpoint, unit the torso length.
 
 ## Comparison
 
@@ -68,30 +69,31 @@ Two measurements, both on poses (`evaluation/order.py`):
 
 The data is the stick-figure puppet: ten made-up performers with different proportions,
 every catalog scene, every repetition with its own durations, pauses and easing, split by
-person exactly as the real data will be (576 / 192 / 240 windows).
+person exactly as the real data will be (576 / 192 / 240 windows). Numbers below are for
+the nine-point format (no ankles), rerun on 2026-12-04.
 
 **These numbers show that the method and the code behave as designed. They are not evidence
 of how the model performs on people.** Puppet motion follows a formula; real motion does not.
 
 | Condition | Val order | Test order, trained pairs | Test order, held-out pairs | Test joint error, trained / held-out |
 | --- | --- | --- | --- | --- |
-| `linear` | 0.5 % | 1.0 % | 0.0 % | 0.318 / 0.373 |
-| `endpoints` | 38.5 % | 43.8 % | 45.8 % | 0.259 / 0.317 |
-| `shuffled` | 44.3 % | 41.7 % | 41.7 % | 0.254 / 0.310 |
-| `plan` | 100 % | 100 % | 100 % | 0.025 / 0.114 |
+| `linear` | 0.0 % | 0.5 % | 0.0 % | 0.328 / 0.378 |
+| `endpoints` | 47.9 % | 43.2 % | 50.0 % | 0.291 / 0.330 |
+| `shuffled` | 46.9 % | 47.9 % | 47.9 % | 0.288 / 0.316 |
+| `plan` | 100 % | 100 % | 100 % | 0.024 / 0.127 |
 | `plan`, reversed plan given | 100 % | 100 % | 100 % | (not comparable) |
-| `plan`, no plan given | 40.6 % | 40.6 % | 37.5 % | 0.458 / 0.512 |
+| `plan`, no plan given | 47.4 % | 45.8 % | 50.0 % | 0.530 / 0.574 |
 
 Reading:
 
 - Both versions of a pair share their endpoints, so a model without the plan can only guess;
-  `endpoints` and `shuffled` stay below one half and produce a blur of the two orders.
+  `endpoints` and `shuffled` stay at about one half and produce a blur of the two orders.
 - `shuffled` matches `endpoints`, so the gain of `plan` comes from the information in the
   plan and not from the extra input.
 - Given the reversed plan, the model performs the reversed order. It follows the instruction
   rather than replaying the order it saw for those poses.
 - On the held-out pairs (action combinations never trained) the order is still right, but
-  the joint error is about four times higher; in the drawn sequences the hop's arc is
+  the joint error is about five times higher; in the drawn sequences the hop's arc is
   flattened. Order transfers to new combinations more easily than the exact motion does.
 
 ## What this does not show

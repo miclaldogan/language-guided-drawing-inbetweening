@@ -22,6 +22,7 @@ from language_guided_drawing_inbetweening.preprocessing.signals import (
 from language_guided_drawing_inbetweening.preprocessing.synthetic import observation
 
 NEUTRAL = observation({})
+TRAVEL = {"walk_forward", "hop_forward", "step_back"}
 
 
 def test_every_action_has_a_signal_and_a_minimum_range():
@@ -65,7 +66,11 @@ def test_actions_of_one_scene_do_not_leak_into_each_other():
                 if other == moving:
                     continue
                 leak = abs(SIGNALS[other](moved) - SIGNALS[other](NEUTRAL))
-                assert leak < 0.25 * MIN_RAW_RANGE[other], (variant.id, moving, other)
+                # Travel is read from the hips, which sit back a little in a squat: allowed up
+                # to 40 % of the minimum range (about 15 % of a hop), still far below the
+                # half-way crossing that decides the order.
+                share = 0.4 if moving == "crouch" and other in TRAVEL else 0.25
+                assert leak < share * MIN_RAW_RANGE[other], (variant.id, moving, other)
 
 
 def test_travel_signals_share_one_axis_with_opposite_signs():
@@ -103,10 +108,11 @@ def test_one_hidden_side_falls_back_to_the_visible_one():
 def test_missing_detections_become_nan():
     empty = Observation()
     assert all(math.isnan(SIGNALS[action](empty)) for action in ACTIONS)
-    no_feet = {k: v for k, v in NEUTRAL.pose.items() if "ankle" not in k}
-    partial = Observation(pose=no_feet)
-    assert math.isnan(SIGNALS["walk_forward"](partial)) and math.isnan(SIGNALS["crouch"](partial))
-    assert not math.isnan(SIGNALS["bow"](partial))
+    no_feet = Observation(pose={k: v for k, v in NEUTRAL.pose.items() if "ankle" not in k})
+    assert all(SIGNALS[a](no_feet) == pytest.approx(SIGNALS[a](NEUTRAL)) for a in ACTIONS)
+    no_hips = Observation(pose={k: v for k, v in NEUTRAL.pose.items() if "hip" not in k})
+    assert math.isnan(SIGNALS["walk_forward"](no_hips)) and math.isnan(SIGNALS["crouch"](no_hips))
+    assert not math.isnan(SIGNALS["look_up"](no_hips))
 
     series = compute_signals([NEUTRAL, empty, NEUTRAL], ["bow", "crouch"])
     assert series["bow"].shape == (3,) and math.isnan(series["bow"][1])

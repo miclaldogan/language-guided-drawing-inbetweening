@@ -7,7 +7,7 @@ inputs. The plan enters as one progress value per body region and frame (see
 has reached its end pose. It says *when* each region moves; *what* the region does is read
 from the two poses.
 
-A small Transformer over the sixteen frames is enough: the output is 22 numbers per frame and
+A small Transformer over the sixteen frames is enough: the output is 18 numbers per frame and
 the dataset is a few hundred windows. It trains in about a minute on a laptop CPU.
 """
 

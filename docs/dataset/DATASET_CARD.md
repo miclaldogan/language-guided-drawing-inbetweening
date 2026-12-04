@@ -71,7 +71,7 @@ because filtered photographs do not fully represent hand drawing.
 
 The scenario gives the intended order. The measured plan gives what was actually performed:
 per event, the interval in which its signal rises from 10 % to 90 %, as fractions of the
-window. Signals come from MediaPipe pose landmarks (ankle position, hip height, torso
+window. Signals come from MediaPipe pose landmarks (hip position and height, torso
 inclination, head pitch, arm elevation). A repetition whose measured order contradicts its scenario is dropped, not relabelled.
 
 *Observed:* agreement with two human annotators (target Cohen's kappa 0.7): not yet measured.
