@@ -1,9 +1,9 @@
 name: Backend checks
 on:
   push:
-    paths: ["app/backend/**", "src/**", "docs/architecture/database-and-diagrams-v2/database/migrations/**", ".github/workflows/backend.yml"]
+    paths: ["app/backend/**", "src/**", "docs/architecture/database-and-diagrams-v2/database/migrations/**", "docs/api/**", ".github/workflows/backend.yml"]
   pull_request:
-    paths: ["app/backend/**", "src/**", "docs/architecture/database-and-diagrams-v2/database/migrations/**", ".github/workflows/backend.yml"]
+    paths: ["app/backend/**", "src/**", "docs/architecture/database-and-diagrams-v2/database/migrations/**", "docs/api/**", ".github/workflows/backend.yml"]
 permissions:
   contents: read
 jobs:
