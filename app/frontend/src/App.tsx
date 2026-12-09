@@ -1,7 +1,6 @@
-import { CueSheet } from "./site/cue-sheet"
 import { Header } from "./site/header"
-import { Hero } from "./site/hero"
-import { Closing, Footer, FourHands, History, LightTable, Research, Storyboard } from "./site/sections"
+import { Closing, Hero, HowItWorks, Pricing, Questions, SameEnds, TryFree } from "./site/landing"
+import { Footer } from "./site/sections"
 import { SketchFilters } from "./site/sketch"
 
 export default function App() {
@@ -12,12 +11,11 @@ export default function App() {
       <Header />
       <main id="main">
         <Hero />
-        <CueSheet />
-        <LightTable />
-        <div id="hands"><FourHands /></div>
-        <Storyboard />
-        <History />
-        <div id="research"><Research /></div>
+        <HowItWorks />
+        <SameEnds />
+        <TryFree />
+        <Pricing />
+        <Questions />
         <Closing />
       </main>
       <Footer />

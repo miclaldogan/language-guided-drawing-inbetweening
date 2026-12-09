@@ -252,11 +252,13 @@ export function Footer() {
       <div className="mx-auto max-w-[1600px]">
         <p aria-hidden className="select-none font-heading text-[clamp(7rem,30vw,30rem)] font-[800] leading-[0.75] tracking-[-0.06em] text-chalk/[0.07]">Cue</p>
         <div className="mt-10 grid gap-8 text-sm text-chalk/60 md:grid-cols-4">
-          <p className="text-base text-chalk/80">Language-guided drawing inbetweening. A university AI engineering design project.</p>
+          <p className="text-base text-chalk/80">Cue turns two pictures and a sentence into motion, drawn in the style you choose. Started as a university AI engineering design project.</p>
           <ul className="space-y-1.5">
             <li><a className="hover:text-pink" href="/app">Studio</a></li>
             <li><a className="hover:text-pink" href="https://github.com/miclaldogan/language-guided-drawing-inbetweening">Source on GitHub</a></li>
-            <li><a className="hover:text-pink" href="#cue-sheet">Try a sentence</a></li>
+            <li><a className="hover:text-pink" href="#try">Try one picture</a></li>
+            <li><a className="hover:text-pink" href="#pricing">Pricing</a></li>
+            <li><a className="hover:text-pink" href="/terms">Terms</a> · <a className="hover:text-pink" href="/privacy">Privacy</a></li>
           </ul>
           <p>Elazığ, Türkiye<br /><span className="tabular-nums">{time}</span> local time</p>
           <p className="leading-relaxed">

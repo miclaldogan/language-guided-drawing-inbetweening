@@ -13,11 +13,12 @@ export function Header() {
           <span className="font-heading text-xl font-[700] tracking-[-0.03em]">Cue</span>
         </a>
         <div className="flex items-center gap-1 rounded-full bg-night-2/95 p-1 ring-1 ring-chalk/10">
-          <a href="#cue-sheet" className="hidden rounded-full px-4 py-2 text-sm text-chalk/80 transition-colors hover:bg-chalk/10 hover:text-chalk sm:block">Try it</a>
-          <a href="#hands" className="hidden rounded-full px-4 py-2 text-sm text-chalk/80 transition-colors hover:bg-chalk/10 hover:text-chalk sm:block">Hands</a>
-          <a href="#research" className="hidden rounded-full px-4 py-2 text-sm text-chalk/80 transition-colors hover:bg-chalk/10 hover:text-chalk sm:block">Research</a>
-          <a href="/login" className="inline-flex items-center gap-1 rounded-full bg-chalk px-4 py-2 text-sm font-semibold text-ink transition-transform duration-150 active:scale-[0.97]">
-            Studio <ArrowUpRight className="size-3.5" />
+          {[["#how", "How it works"], ["#try", "Try free"], ["#pricing", "Pricing"]].map(([href, label]) => (
+            <a key={href} href={href} className="hidden rounded-full px-4 py-2 text-sm text-chalk/80 transition-colors hover:bg-chalk/10 hover:text-chalk sm:block">{label}</a>
+          ))}
+          <a href="/login" className="rounded-full px-4 py-2 text-sm text-chalk/80 transition-colors hover:bg-chalk/10 hover:text-chalk">Sign in</a>
+          <a href="/register" className="inline-flex items-center gap-1 rounded-full bg-chalk px-4 py-2 text-sm font-semibold text-ink transition-transform duration-150 active:scale-[0.97]">
+            Start free <ArrowUpRight className="size-3.5" />
           </a>
         </div>
       </nav>
