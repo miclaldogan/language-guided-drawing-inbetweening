@@ -22,7 +22,7 @@ from psycopg.types.json import Jsonb
 
 from language_guided_drawing_inbetweening.plan import SCHEMA_VERSION, validate_plan
 
-from .. import queries
+from .. import credits, queries
 from ..deps import ConnDep, SettingsDep, StoreDep, UserDep
 from ..errors import ApiError, not_found
 from ..schemas import JobAccepted, JobCreate, JobOut, JobPage, JobStats, JobStatusOut
@@ -122,8 +122,10 @@ def submit_job(
                     "command": body.command_text,
                     "plan": Jsonb(body.plan.model_dump(mode="json")) if body.plan else None,
                     "plan_version": SCHEMA_VERSION if body.plan else None,
+                    "style": body.style,
                 },
             ).fetchone()
+            credits.spend(conn, user.id, settings.generation_cost, "generation", row["id"])
     except pg_errors.UniqueViolation as exc:
         raise ApiError(
             409, "asset_in_use", "One of the drawings already belongs to another generation."

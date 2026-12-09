@@ -166,6 +166,9 @@ def settings(db, tmp_path):
         cookie_secure=False,
         allowed_origins=(ORIGIN,),
         db_pool_max=4,
+        # Free generation keeps the job tests about jobs; test_billing.py sets its own prices.
+        generation_cost=0,
+        picture_cost=0,
     )
 
 

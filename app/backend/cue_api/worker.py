@@ -4,9 +4,11 @@
     python -m cue_api.worker run          # with the worker login
 
 It currently runs the **flow baseline**, which needs no GPU and ignores the motion plan
-(``supports_plan = false`` in its ``model_version`` row). The trained model replaces
-``generate`` without touching the queue protocol: claim with ``SKIP LOCKED``, heartbeat,
-conditional completion, so a job the user cancelled is never overwritten.
+(``supports_plan = false`` in its ``model_version`` row). Every frame is then redrawn in the
+job's style with one ``Stylizer``, so palette and paper stay the same across the clip. The
+trained model replaces ``generate`` without touching the queue protocol: claim with
+``SKIP LOCKED``, heartbeat, conditional completion, so a job the user cancelled is never
+overwritten.
 """
 
 from __future__ import annotations
@@ -30,6 +32,7 @@ import psycopg
 from psycopg.rows import dict_row
 
 from language_guided_drawing_inbetweening.evaluation import inbetween_baselines
+from language_guided_drawing_inbetweening.stylization.presets import Stylizer
 
 from .config import get_settings
 from .media import LocalMediaStore, MediaStore, new_storage_key
@@ -45,7 +48,7 @@ UPDATE animation_job SET status = 'running', started_at = clock_timestamp(),
        model_version_id = (SELECT id FROM model_version WHERE name = %s AND version_label = %s)
 WHERE  id = (SELECT id FROM animation_job WHERE status = 'queued'
              ORDER BY created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED)
-RETURNING id, owner_id, start_asset_id, end_asset_id
+RETURNING id, owner_id, start_asset_id, end_asset_id, style
 """
 INPUT = "SELECT storage_key FROM media_asset WHERE id = %s"
 INSERT_RESULT = """
@@ -134,7 +137,7 @@ def run_once(conn: psycopg.Connection, store: MediaStore, worker: str) -> bool:
         for column in ("start_asset_id", "end_asset_id"):
             key = conn.execute(INPUT, (job[column],)).fetchone()["storage_key"]
             pages.append(fit(store.read(key)))
-        frames = generate(*pages)
+        frames = Stylizer(job["style"]).apply(generate(*pages))
         video, archive = encode(frames)
         files = (
             ("result_video", "video/mp4", video),

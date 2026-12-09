@@ -21,7 +21,19 @@ from .config import Settings, get_settings
 from .db import create_pool
 from .errors import install_error_handlers
 from .media import LocalMediaStore, MediaStore
-from .routers import account, assets, auth, health, jobs, oauth, plans, projects, security
+from .routers import (
+    account,
+    assets,
+    auth,
+    billing,
+    health,
+    jobs,
+    oauth,
+    plans,
+    projects,
+    security,
+    styles,
+)
 from .schemas import ErrorResponse
 from .vault import Vault
 
@@ -31,7 +43,8 @@ if not log.handlers:
     log.addHandler(logging.StreamHandler())
     log.propagate = False
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
-_ERRORS = {code: {"model": ErrorResponse} for code in (401, 403, 404, 409, 413, 422, 429, 500, 501)}
+_CODES = (401, 402, 403, 404, 409, 413, 422, 429, 500, 501)
+_ERRORS = {code: {"model": ErrorResponse} for code in _CODES}
 
 
 def create_app(settings: Settings | None = None, store: MediaStore | None = None) -> FastAPI:
@@ -107,7 +120,19 @@ def create_app(settings: Settings | None = None, store: MediaStore | None = None
         response.headers.setdefault("Referrer-Policy", "no-referrer")
         return response
 
-    for module in (auth, oauth, security, account, assets, projects, plans, jobs, health):
+    for module in (
+        auth,
+        oauth,
+        security,
+        account,
+        assets,
+        projects,
+        plans,
+        styles,
+        jobs,
+        billing,
+        health,
+    ):
         app.include_router(module.router, prefix=prefix, responses=_ERRORS)
     return app
 

@@ -118,17 +118,17 @@ ACTIVE_MODEL_DEFAULTS = "SELECT inference_defaults FROM model_version WHERE is_a
 INSERT_JOB = """
 INSERT INTO animation_job (owner_id, idempotency_key, seed, inference_params,
                            start_asset_id, end_asset_id,
-                           command_text, plan, plan_schema_version, plan_approved_at)
+                           command_text, plan, plan_schema_version, plan_approved_at, style)
 VALUES (%(owner)s, %(key)s, %(seed)s, %(params)s, %(start)s, %(end)s,
         %(command)s, %(plan)s, %(plan_version)s,
-        CASE WHEN %(plan)s::jsonb IS NULL THEN NULL ELSE clock_timestamp() END)
+        CASE WHEN %(plan)s::jsonb IS NULL THEN NULL ELSE clock_timestamp() END, %(style)s)
 ON CONFLICT (owner_id, idempotency_key) DO NOTHING
 RETURNING id
 """
 
 _JOB_COLUMNS = """
 j.id, j.status, j.command_text, j.plan, j.plan_schema_version, j.seed, j.inference_params,
-j.start_asset_id, j.end_asset_id, j.thumbnail_asset_id, j.frame_count,
+j.start_asset_id, j.end_asset_id, j.thumbnail_asset_id, j.frame_count, j.style,
 j.created_at, j.started_at, j.finished_at, j.error_code, j.error_message,
 m.name AS model_name, m.version_label AS model_version
 """

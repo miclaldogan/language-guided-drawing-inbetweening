@@ -86,6 +86,20 @@ class Settings(BaseSettings):
     # Per-user cap on queued + running jobs. 0 disables the cap (default until D-07 is decided).
     max_active_jobs_per_user: int = Field(default=0, ge=0)
 
+    # Credits (decision 2026-12-09: a 4 USD monthly plan). Payment runs in test mode until a
+    # provider is chosen; ``welcome_credits`` mirrors the value granted by migration 0006.
+    plan_price_usd: float = 4.0
+    plan_credits: int = Field(default=300, ge=1)
+    welcome_credits: int = 20
+    picture_cost: int = Field(default=1, ge=0)
+    generation_cost: int = Field(default=10, ge=0)
+    billing_test_mode: bool = True
+
+    # A visitor without an account may style one picture per address in this window.
+    guest_pictures: int = Field(default=1, ge=0)
+    guest_window_days: int = Field(default=30, ge=1)
+    guest_max_side: int = Field(default=1280, ge=256)
+
     command_max_length: int = Field(default=1000, ge=1, le=1000)
     jobs_page_size_max: int = Field(default=50, ge=1)
 

@@ -12,6 +12,7 @@ from language_guided_drawing_inbetweening.plan import MotionPlan
 
 JobStatus = Literal["queued", "running", "done", "failed", "cancelled"]
 InputKind = Literal["start_drawing", "end_drawing"]
+StyleId = Literal["real", "sketch", "ink", "watercolour", "gouache", "cartoon"]
 
 
 class _Body(BaseModel):
@@ -262,6 +263,7 @@ class JobCreate(_Body):
         default=None, description="The plan the user reviewed and approved for this command."
     )
     seed: int | None = Field(default=None, ge=0, le=2**31 - 1)
+    style: StyleId = Field(default="real", description="Drawing style of every frame.")
 
 
 class JobAccepted(BaseModel):
@@ -281,6 +283,7 @@ class JobOut(BaseModel):
     end_asset_id: UUID
     thumbnail_asset_id: UUID | None
     frame_count: int | None
+    style: StyleId
     model_name: str | None
     model_version: str | None
     created_at: datetime
@@ -336,3 +339,41 @@ class Health(BaseModel):
     database: bool
     media_store: bool
     version: str
+
+
+class StyleOut(BaseModel):
+    id: StyleId
+    label: str
+    note: str
+
+
+class CreditEntryOut(BaseModel):
+    id: UUID
+    delta: int
+    reason: str
+    job_id: UUID | None
+    created_at: datetime
+
+
+class SubscriptionOut(BaseModel):
+    plan: str
+    status: Literal["active", "cancelled"]
+    provider: str
+    current_period_end: datetime
+    cancelled_at: datetime | None
+
+
+class PriceOut(BaseModel):
+    plan_price_usd: float
+    plan_credits: int
+    welcome_credits: int
+    picture_cost: int
+    generation_cost: int
+    test_mode: bool = Field(description="True while no payment is taken.")
+
+
+class BillingOut(BaseModel):
+    balance: int
+    subscription: SubscriptionOut | None
+    entries: list[CreditEntryOut]
+    prices: PriceOut
