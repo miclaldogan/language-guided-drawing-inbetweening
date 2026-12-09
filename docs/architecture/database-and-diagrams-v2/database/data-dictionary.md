@@ -150,6 +150,7 @@ Medya deposundaki bir dosyanın meta verisi; dosya veritabanında değildir (FR-
 | `finished_at` | `timestamp with time zone` | evet |  |  | Terminal duruma geçiş zamanı (UTC). |
 | `error_code` | `text` | evet |  |  | Makine okunur hata kodu; yalnız failed durumunda. |
 | `error_message` | `text` | evet |  |  | Kullanıcıya gösterilebilir hata iletisi; yalnız failed durumunda. |
+| `style` | `text` | hayır | `'real'::text` |  | Kullanıcının seçtiği çizim stili; işçi kareleri bu stilde verir. |
 
 **Kısıtlar:**
 
@@ -168,6 +169,7 @@ Medya deposundaki bir dosyanın meta verisi; dosya veritabanında değildir (FR-
 - `animation_job_state_queued` (CHECK): `CHECK (((status <> 'queued'::text) OR ((started_at IS NULL) AND (finished_at IS NULL) AND (video_asset_id IS NULL) AND (frames_asset_id IS NULL) AND (locked_by IS NULL))))`
 - `animation_job_state_running` (CHECK): `CHECK (((status <> 'running'::text) OR ((started_at IS NOT NULL) AND (finished_at IS NULL) AND (video_asset_id IS NULL) AND (frames_asset_id IS NULL) AND (locked_by IS NOT NULL) AND (heartbeat_at IS NOT NULL) AND (model_version_id IS NOT NULL))))`
 - `animation_job_status_valid` (CHECK): `CHECK ((status = ANY (ARRAY['queued'::text, 'running'::text, 'done'::text, 'failed'::text, 'cancelled'::text])))`
+- `animation_job_style_valid` (CHECK): `CHECK ((style = ANY (ARRAY['real'::text, 'sketch'::text, 'ink'::text, 'watercolour'::text, 'gouache'::text, 'cartoon'::text])))`
 - `animation_job_end_asset_fk` (FK): `FOREIGN KEY (end_asset_id, owner_id) REFERENCES media_asset(id, owner_id)  — silme: NO ACTION`
 - `animation_job_frames_asset_fk` (FK): `FOREIGN KEY (frames_asset_id, owner_id) REFERENCES media_asset(id, owner_id)  — silme: NO ACTION`
 - `animation_job_model_version_id_fkey` (FK): `FOREIGN KEY (model_version_id) REFERENCES model_version(id) ON DELETE RESTRICT  — silme: RESTRICT`
@@ -176,6 +178,29 @@ Medya deposundaki bir dosyanın meta verisi; dosya veritabanında değildir (FR-
 - `animation_job_thumb_asset_fk` (FK): `FOREIGN KEY (thumbnail_asset_id, owner_id) REFERENCES media_asset(id, owner_id)  — silme: NO ACTION`
 - `animation_job_video_asset_fk` (FK): `FOREIGN KEY (video_asset_id, owner_id) REFERENCES media_asset(id, owner_id)  — silme: NO ACTION`
 - `animation_job_pkey` (PK): `PRIMARY KEY (id)`
+
+## `credit_entry`
+
+Kredi defteri: her yükleme, harcama ve iade bir satırdır; bakiye toplamdır.
+
+| Sütun | Tip | Null | Varsayılan | Anahtar | Açıklama |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `uuid` | hayır | `gen_random_uuid()` | PK |  |
+| `user_id` | `uuid` | hayır |  | FK |  |
+| `delta` | `integer` | hayır |  |  |  |
+| `reason` | `text` | hayır |  |  |  |
+| `job_id` | `uuid` | evet |  | FK |  |
+| `reference` | `text` | evet |  |  |  |
+| `created_at` | `timestamp with time zone` | hayır | `clock_timestamp()` |  |  |
+
+**Kısıtlar:**
+
+- `credit_entry_reason_valid` (CHECK): `CHECK ((reason = ANY (ARRAY['welcome'::text, 'subscription'::text, 'top_up'::text, 'picture'::text, 'generation'::text, 'refund'::text, 'adjustment'::text])))`
+- `credit_entry_reference_len` (CHECK): `CHECK (((char_length(reference) >= 1) AND (char_length(reference) <= 200)))`
+- `credit_entry_sign` (CHECK): `CHECK (((delta <> 0) AND ((reason <> ALL (ARRAY['picture'::text, 'generation'::text])) OR (delta < 0)) AND ((reason <> ALL (ARRAY['welcome'::text, 'subscription'::text, 'top_up'::text, 'refund'::text])) OR (delta > 0))))`
+- `credit_entry_job_id_fkey` (FK): `FOREIGN KEY (job_id) REFERENCES animation_job(id) ON DELETE SET NULL  — silme: SET NULL`
+- `credit_entry_user_id_fkey` (FK): `FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE  — silme: CASCADE`
+- `credit_entry_pkey` (PK): `PRIMARY KEY (id)`
 
 ## `drawing_project`
 
@@ -447,6 +472,31 @@ Kullanıcıya gösterilen güvenlik geçmişi (FR-21).
 - `security_event_user_id_fkey` (FK): `FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE  — silme: CASCADE`
 - `security_event_pkey` (PK): `PRIMARY KEY (id)`
 
+## `subscription`
+
+Aylık üyelik; şimdilik yalnız deneme kipi (provider = test).
+
+| Sütun | Tip | Null | Varsayılan | Anahtar | Açıklama |
+| --- | --- | --- | --- | --- | --- |
+| `user_id` | `uuid` | hayır |  | PK, FK |  |
+| `plan` | `text` | hayır |  |  |  |
+| `status` | `text` | hayır |  |  |  |
+| `provider` | `text` | hayır |  |  |  |
+| `provider_ref` | `text` | evet |  |  |  |
+| `started_at` | `timestamp with time zone` | hayır | `clock_timestamp()` |  |  |
+| `current_period_end` | `timestamp with time zone` | hayır |  |  |  |
+| `cancelled_at` | `timestamp with time zone` | evet |  |  |  |
+
+**Kısıtlar:**
+
+- `subscription_cancel_group` (CHECK): `CHECK (((status = 'cancelled'::text) = (cancelled_at IS NOT NULL)))`
+- `subscription_period` (CHECK): `CHECK ((current_period_end > started_at))`
+- `subscription_plan_valid` (CHECK): `CHECK ((plan = 'monthly'::text))`
+- `subscription_provider_valid` (CHECK): `CHECK ((provider = 'test'::text))`
+- `subscription_status_valid` (CHECK): `CHECK ((status = ANY (ARRAY['active'::text, 'cancelled'::text])))`
+- `subscription_user_id_fkey` (FK): `FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE  — silme: CASCADE`
+- `subscription_pkey` (PK): `PRIMARY KEY (user_id)`
+
 ## Yetkiler (rol × tablo)
 
 Roller `NOLOGIN` grup rolleridir; giriş hesapları dağıtımda üye yapılır. UPDATE yalnız listelenen sütunlarda.
@@ -458,6 +508,7 @@ Roller `NOLOGIN` grup rolleridir; giriş hesapları dağıtımda üye yapılır.
 | `cue_api` | `model_version` | SELECT | — |
 | `cue_api` | `media_asset` | DELETE, INSERT, SELECT | `title`, `favourite`, `collection`, `trashed_at` |
 | `cue_api` | `animation_job` | DELETE, INSERT, SELECT | `status`, `finished_at` |
+| `cue_api` | `credit_entry` | INSERT, SELECT | — |
 | `cue_api` | `drawing_project` | DELETE, INSERT, SELECT, UPDATE | — |
 | `cue_api` | `drawing_version` | DELETE, INSERT, SELECT, UPDATE | — |
 | `cue_api` | `email_token` | DELETE, INSERT, SELECT | — |
@@ -472,6 +523,7 @@ Roller `NOLOGIN` grup rolleridir; giriş hesapları dağıtımda üye yapılır.
 | `cue_api` | `rate_limit` | DELETE, INSERT, SELECT, UPDATE | — |
 | `cue_api` | `recovery_code` | DELETE, INSERT, SELECT | `used_at` |
 | `cue_api` | `security_event` | INSERT, SELECT | — |
+| `cue_api` | `subscription` | INSERT, SELECT | `status`, `current_period_end`, `cancelled_at` |
 | `cue_worker` | `model_version` | SELECT | — |
 | `cue_worker` | `media_asset` | INSERT, SELECT | — |
 | `cue_worker` | `animation_job` | SELECT | `status`, `video_asset_id`, `frames_asset_id`, `frame_count`, `model_version_id`, `locked_by`, `heartbeat_at`, `started_at`, `finished_at`, `error_code`, `error_message` |
@@ -479,6 +531,7 @@ Roller `NOLOGIN` grup rolleridir; giriş hesapları dağıtımda üye yapılır.
 | `cue_maintenance` | `auth_session` | DELETE, SELECT | — |
 | `cue_maintenance` | `media_asset` | DELETE, SELECT | — |
 | `cue_maintenance` | `animation_job` | DELETE, SELECT | `status`, `finished_at`, `error_code`, `error_message` |
+| `cue_maintenance` | `credit_entry` | SELECT | — |
 | `cue_maintenance` | `drawing_project` | DELETE, SELECT | — |
 | `cue_maintenance` | `drawing_version` | DELETE, SELECT | — |
 | `cue_maintenance` | `email_token` | DELETE, SELECT | — |
@@ -490,3 +543,4 @@ Roller `NOLOGIN` grup rolleridir; giriş hesapları dağıtımda üye yapılır.
 | `cue_maintenance` | `password_reset` | DELETE, SELECT | — |
 | `cue_maintenance` | `rate_limit` | DELETE, SELECT | — |
 | `cue_maintenance` | `security_event` | DELETE, SELECT | — |
+| `cue_maintenance` | `subscription` | SELECT | — |

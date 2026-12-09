@@ -24,6 +24,9 @@ PURPOSE = {
     "animation_job_video_asset_key": "Bir video en çok bir işe ait.",
     "animation_job_frames_asset_key": "Bir kare arşivi en çok bir işe ait (karar D-09).",
     "animation_job_thumb_asset_key": "Bir küçük resim en çok bir işe ait.",
+    "credit_entry_user_idx": "Bakiye toplamı ve hareket listesi (sahip, en yeni önce).",
+    "credit_entry_job_idx": "İade tetikleyicisinin işe ait harcamayı bulması.",
+    "credit_entry_one_refund_idx": "Değişmez: bir iş en çok bir kez iade edilir.",
 }
 NOT_CREATED = [
     ("animation_job (owner_id, status, …)", "Panelde süzme yok; kullanıcı başına satır sayısı küçük."),
