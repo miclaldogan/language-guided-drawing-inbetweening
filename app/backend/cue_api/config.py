@@ -100,6 +100,13 @@ class Settings(BaseSettings):
     guest_window_days: int = Field(default=30, ge=1)
     guest_max_side: int = Field(default=1280, ge=256)
 
+    # GPU in-betweening service (app/gpu/tooncrafter_server.py). Unset: the worker uses the CPU
+    # flow baseline only. Set but unreachable: each job falls back to the flow baseline.
+    gpu_url: str | None = None
+    gpu_token: SecretStr | None = None
+    gpu_timeout_s: float = Field(default=300.0, gt=0)
+    gpu_steps: int = Field(default=50, ge=10, le=50)
+
     command_max_length: int = Field(default=1000, ge=1, le=1000)
     jobs_page_size_max: int = Field(default=50, ge=1)
 

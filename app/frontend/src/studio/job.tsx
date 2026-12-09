@@ -6,6 +6,7 @@ import { stash } from "./drawings"
 import { useSession } from "./session"
 import { Confirm, duration, Failed, isActive, jobTitle, message, Pill, useLoad, usePoll, useTitle, useToast, when } from "./ui"
 
+const MODEL_LABEL: Record<string, string> = { "flow-baseline": "Quick preview", tooncrafter: "ToonCrafter" }
 const STYLE_NAMES: Record<string, string> = { real: "Realistic", sketch: "Pencil sketch", ink: "Ink", watercolour: "Watercolour", gouache: "Gouache", cartoon: "Cartoon" }
 
 export function JobPage() {
@@ -52,7 +53,7 @@ export function JobPage() {
           <section className="card"><h2>What was used</h2>
             <dl className="kv">
               <div><dt>Instruction</dt><dd className="l">{job.command_text ?? <span className="dash">none, drawings only</span>}</dd></div>
-              <div><dt>Model</dt><dd>{job.model_name ? `${job.model_name} ${job.model_version}` : <span className="dash">not started</span>}</dd></div>
+              <div><dt>Model</dt><dd>{job.model_name ? `${MODEL_LABEL[job.model_name] ?? job.model_name} ${job.model_version}` : <span className="dash">not started</span>}</dd></div>
               <div><dt>Style</dt><dd>{STYLE_NAMES[job.style] ?? job.style}</dd></div>
               <div><dt>Seed</dt><dd>{job.seed}</dd></div>
               <div><dt>Generation</dt><dd>{job.duration_seconds != null ? duration(job.duration_seconds) : <span className="dash">–</span>}</dd></div>
@@ -63,7 +64,8 @@ export function JobPage() {
           {n > 0 && (
             <section className="card"><h2>Approved plan</h2>
               <ol className="plist">{job.plan!.events.map((e, i) => <li key={e.order}><span className="cue__n">{e.order}</span><span>{i === 0 ? "First" : i === n - 1 ? "Last" : "Then"}: {label(e.action)}</span></li>)}</ol>
-              {job.model_name === "flow-baseline" && <p className="note"><Info />The baseline model doesn’t use the plan. It is stored for the trained model.</p>}
+              {job.model_name === "flow-baseline" && <p className="note"><Info />Made with the quick preview, which blends the two pictures and doesn’t use the plan. The plan is stored for the trained model.</p>}
+              {job.model_name === "tooncrafter" && <p className="note"><Info />Made with ToonCrafter on the GPU. Your sentence guides it as a hint; the step-by-step plan is not followed yet.</p>}
             </section>
           )}
         </aside>

@@ -4,15 +4,20 @@ from __future__ import annotations
 
 import io
 import secrets
+import zipfile
 
+import cv2
+import httpx
+import numpy as np
 import psycopg
 import pytest
 from PIL import Image
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 from psycopg.rows import dict_row
+from pydantic import SecretStr
 
-from cue_api import worker
+from cue_api import gpu, worker
 from cue_api.media import LocalMediaStore
 
 from helpers import sign_up, submit
@@ -88,3 +93,78 @@ def test_transparent_drawings_land_on_white():
     Image.new("RGBA", (400, 400), (0, 0, 0, 0)).save(buffer, "PNG")
     page = worker.fit(buffer.getvalue())
     assert page.shape == (320, 512, 3) and page.min() == 255
+
+
+def _gpu_settings(settings):
+    token = SecretStr("t" * 32)
+    return settings.model_copy(update={"gpu_url": "http://gpu.test", "gpu_token": token})
+
+
+def test_gpu_frames_are_resized_and_end_on_the_inputs():
+    start = np.full((320, 512, 3), 255, np.uint8)
+    end = np.zeros((320, 512, 3), np.uint8)
+    seen = {}
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        seen["auth"] = request.headers["authorization"]
+        seen["body"] = request.read()
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            for n in range(16):
+                frame = np.full((320, 512, 3), 128, np.uint8)
+                archive.writestr(f"{n:02d}.png", cv2.imencode(".png", frame)[1].tobytes())
+        return httpx.Response(200, content=buffer.getvalue())
+
+    frames = gpu.inbetween("http://gpu.test/", "secret", start, end, "she waves",
+                           size=worker.SIZE, frames=worker.FRAMES,
+                           transport=httpx.MockTransport(answer))  # fmt: skip
+    assert len(frames) == worker.FRAMES and frames[5].shape == (320, 512, 3)
+    assert frames[0].min() == 255 and frames[-1].max() == 0 and frames[5].mean() == 128
+    assert seen["auth"] == "Bearer secret" and b"she waves" in seen["body"]
+
+
+@pytest.mark.parametrize("status", [401, 500])
+def test_a_gpu_error_answer_raises(status):
+    page = np.zeros((320, 512, 3), np.uint8)
+    with pytest.raises(gpu.GpuError):
+        gpu.inbetween(
+            "http://gpu.test",
+            "t",
+            page,
+            page,
+            "",
+            size=worker.SIZE,
+            frames=16,
+            transport=httpx.MockTransport(lambda r: httpx.Response(status)),
+        )
+
+
+def test_the_gpu_model_is_recorded_on_the_job(client, settings, queue, monkeypatch):
+    sign_up(client)
+    job = submit(client)
+    calls = []
+
+    def fake(url, token, start, end, prompt, **kw):
+        calls.append((token, prompt))
+        return [start] * 8 + [end] * 8
+
+    monkeypatch.setattr(gpu, "inbetween", fake)
+    monkeypatch.setattr(worker, "get_settings", lambda: _gpu_settings(settings))
+    worker.run_once(queue, LocalMediaStore(settings.media_root), "w1")
+    body = client.get(f"/api/jobs/{job}").json()
+    assert (body["status"], body["model_name"]) == ("done", "tooncrafter")
+    assert calls == [("t" * 32, worker.DEFAULT_PROMPT)]
+
+
+def test_an_unreachable_gpu_falls_back_to_the_flow_baseline(client, settings, queue, monkeypatch):
+    sign_up(client)
+    job = submit(client)
+
+    def down(*a, **kw):
+        raise gpu.GpuError("down")
+
+    monkeypatch.setattr(gpu, "inbetween", down)
+    monkeypatch.setattr(worker, "get_settings", lambda: _gpu_settings(settings))
+    worker.run_once(queue, LocalMediaStore(settings.media_root), "w1")
+    body = client.get(f"/api/jobs/{job}").json()
+    assert (body["status"], body["model_name"]) == ("done", "flow-baseline")

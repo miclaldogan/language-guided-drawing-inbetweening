@@ -2,7 +2,7 @@
 
 Backend skeleton for the Cue web studio (work package İP2.1): accounts and sessions, keyframe
 uploads, generation jobs, results. It records and reports jobs; generation itself belongs to
-the GPU worker, which claims queued jobs from the same PostgreSQL table and is `cue_api/worker.py` (a flow baseline; it ignores the plan).
+the GPU worker, which claims queued jobs from the same PostgreSQL table and is `cue_api/worker.py` (ToonCrafter on a GPU machine when one is set, otherwise a CPU flow baseline; neither follows the plan yet).
 
 - FastAPI, PostgreSQL 18 through `psycopg` 3, no ORM. The SQL in `cue_api/queries.py` mirrors
   the forms validated in [`database/validation`](../../docs/architecture/database-and-diagrams-v2/database/validation/).
@@ -66,6 +66,20 @@ server shows it at `/__outbox` (this computer only). With `docker compose` insta
 and `compose.dev.yaml` start the database and API alone (set four random passwords).
 
 `compose.dev.yaml` is a development convenience, not the deployment (no HTTPS).
+
+## The GPU in-betweener
+
+The worker makes the in-between frames with ToonCrafter when `CUE_GPU_URL` and `CUE_GPU_TOKEN`
+are set, and records `tooncrafter` as the job's model. The service, `app/gpu/tooncrafter_server.py`,
+runs on any machine with a 24 GB GPU (an L4 takes about 100 s a clip at 50 steps):
+
+```bash
+python app/gpu/tooncrafter_server.py setup                    # code at a fixed commit, weights
+CUE_GPU_TOKEN=<long random value> python app/gpu/tooncrafter_server.py serve 8765
+```
+
+Give the worker the same token. If the service is not set, times out (`CUE_GPU_TIMEOUT_S`,
+300 s) or answers with an error, that job is made with the flow baseline instead and says so.
 
 ## Provisional values
 
