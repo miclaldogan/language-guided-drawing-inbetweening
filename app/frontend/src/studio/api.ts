@@ -20,11 +20,17 @@ export type Status = "queued" | "running" | "done" | "failed" | "cancelled"
 export type Job = {
   id: string; status: Status; command_text: string | null; plan: Plan | null; seed: number
   start_asset_id: string; end_asset_id: string; frame_count: number | null
-  model_name: string | null; model_version: string | null
+  style: StyleId; model_name: string | null; model_version: string | null
   created_at: string; started_at: string | null; finished_at: string | null
   duration_seconds: number | null; error_code: string | null; error_message: string | null
 }
 export type Stats = Record<Status, number> & { drawings: number }
+export type StyleId = "real" | "sketch" | "ink" | "watercolour" | "gouache" | "cartoon"
+export type Style = { id: StyleId; label: string; note: string }
+export type Prices = { plan_price_usd: number; plan_credits: number; welcome_credits: number; picture_cost: number; generation_cost: number; test_mode: boolean }
+export type CreditEntry = { id: string; delta: number; reason: string; job_id: string | null; created_at: string }
+export type Subscription = { plan: string; status: "active" | "cancelled"; provider: string; current_period_end: string; cancelled_at: string | null }
+export type Billing = { balance: number; subscription: Subscription | null; entries: CreditEntry[]; prices: Prices }
 export type Action = { id: string; region: string; label: string; end_state: string; conflicts_with: string[] }
 export type Vocabulary = { max_events: number; regions: string[]; actions: Action[] }
 
@@ -143,10 +149,22 @@ export const api = {
   stats: () => call<Stats>("GET", "/jobs/stats"),
   jobs: (cursor?: string | null) => call<{ items: Job[]; next_cursor: string | null }>("GET", `/jobs?limit=24${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),
   job: (id: string) => call<Job>("GET", `/jobs/${id}`),
-  submit: (key: string, start_asset_id: string, end_asset_id: string, command_text: string | null, plan: Plan | null) =>
-    post<{ job_id: string }>("/jobs", { start_asset_id, end_asset_id, command_text, plan }, { "Idempotency-Key": key }),
+  submit: (key: string, start_asset_id: string, end_asset_id: string, command_text: string | null, plan: Plan | null, style: StyleId) =>
+    post<{ job_id: string }>("/jobs", { start_asset_id, end_asset_id, command_text, plan, style }, { "Idempotency-Key": key }),
   cancel: (id: string) => post(`/jobs/${id}/cancel`),
   deleteJob: (id: string) => call<void>("DELETE", `/jobs/${id}`),
+
+  styles: () => call<Style[]>("GET", "/styles"),
+  stylePicture: (file: Blob, style: StyleId, title: string) => {
+    const form = new FormData()
+    form.set("style", style)
+    form.set("file", file, "picture")
+    if (title) form.set("title", title.slice(0, 120))
+    return post<Drawing>("/styles/pictures", form)
+  },
+  billing: () => call<Billing>("GET", "/billing"),
+  subscribe: () => post<Billing>("/billing/subscribe"),
+  cancelPlan: () => post<Billing>("/billing/cancel"),
 
   vocabulary: () => call<Vocabulary>("GET", "/plans/vocabulary"),
   preview: (command_text: string) => post<{ plan: Plan; unread: string[] }>("/plans/preview", { command_text }),

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type DragEvent } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ArrowDown, ArrowLeftRight, ArrowRight, ArrowUp, ChevronLeft, ChevronRight, Images, PenLine, TriangleAlert, Upload, X } from "lucide-react"
-import { api, drawingUrl, type Drawing, type Kind, type Plan, type Vocabulary } from "./api"
+import { api, drawingUrl, type Drawing, type Kind, type Plan, type StyleId, type Vocabulary } from "./api"
+import { StylePicker } from "./stylize"
 import { bareName, checkFile, PICTURES, name, Picker, useNewDrawing } from "./drawings"
 import { message, useLoad, useTitle, useToast } from "./ui"
 
 const KEY = "cue-draft"
-type Draft = { start: Drawing | null; end: Drawing | null; text: string }
+type Draft = { start: Drawing | null; end: Drawing | null; text: string; style?: StyleId }
 function stored(owner: string): Draft {
   try {
     const d = JSON.parse(sessionStorage.getItem(KEY) ?? "")
@@ -34,6 +35,8 @@ export function Create({ owner }: { owner: string }) {
   const [approved, setApproved] = useState(false)
   const key = useRef(crypto.randomUUID())
   const vocabulary = useLoad(api.vocabulary)
+  const styles = useLoad(api.styles)
+  const billing = useLoad(api.billing)
   useEffect(() => sessionStorage.setItem(KEY, JSON.stringify({ ...draft, owner })), [draft, owner])
   // A stored draft may point at drawings that were deleted or used meanwhile.
   useEffect(() => {
@@ -43,6 +46,9 @@ export function Create({ owner }: { owner: string }) {
     }), () => {})
   }, [])
   const { start, end, text } = draft
+  const style: StyleId = draft.style ?? "sketch"
+  const cost = billing.data?.prices.generation_cost ?? 10
+  const short = billing.data !== undefined && billing.data !== null && billing.data.balance < cost
   const both = !!start && !!end
   const stale = !!plan && planText !== text.trim()
   const alone = !text.trim()
@@ -67,31 +73,31 @@ export function Create({ owner }: { owner: string }) {
     if (!ready || busy) return
     setBusy(true); setError("")
     try {
-      const { job_id } = await api.submit(key.current, start!.id, end!.id, alone ? null : text.trim(), alone ? null : plan)
+      const { job_id } = await api.submit(key.current, start!.id, end!.id, alone ? null : text.trim(), alone ? null : plan, style)
       sessionStorage.removeItem(KEY)
       navigate(`/app/animations/${job_id}`)
     } catch (e) { setError(message(e)); setBusy(false) }
   }
-  const why = step === 0 ? (both ? "" : "Add both drawings to continue.") : alone ? "Drawings only" : stale ? "The plan is out of date." : refused ? "Change the plan." : !plan ? "Preview the plan first." : approved ? "Plan approved" : "Approve the plan to generate."
+  const why = step === 0 ? (both ? "" : "Add both pictures to continue.") : step === 2 ? (short ? `You need ${cost} credits.` : `${cost} credits`) : alone ? "Pictures only" : stale ? "The plan is out of date." : refused ? "Change the plan." : !plan ? "Preview the plan first." : approved ? "Plan approved" : "Approve the plan to continue."
   return (
     <div className="builder">
       <header className="btop">
         <Link className="btn btn--ghost btn--icon" to="/app/animations" aria-label="Back to animations"><ChevronLeft /></Link>
         <h1 className="btop__name">New animation</h1><span className="pill pill--draft">Draft</span>
-        <ol className="stepper" aria-label="Steps">{["Drawings", "Motion", "Generate"].map((n, i) => <li key={n} aria-current={i === step ? "step" : undefined} className={i < step ? "is-done" : ""}>{n}</li>)}</ol>
+        <ol className="stepper" aria-label="Steps">{["Pictures", "Motion", "Style"].map((n, i) => <li key={n} aria-current={i === step ? "step" : undefined} className={i < step ? "is-done" : ""}>{n}</li>)}</ol>
         <div className="btop__end">
           <span className="btop__why" role="status">{why}</span>
-          {step === 0 ? <button className="btn btn--primary" type="button" disabled={!both} onClick={() => setStep(1)}>Continue to motion<ChevronRight /></button> : (
-            <><button className="btn btn--ghost" type="button" onClick={() => setStep(0)}>Change drawings</button><span className="btop__sep" aria-hidden="true" /><button className="btn btn--primary" type="button" disabled={!ready || busy} onClick={generate}>{busy ? "Sending…" : "Generate animation"}</button></>
-          )}
+          {step === 0 ? <button className="btn btn--primary" type="button" disabled={!both} onClick={() => setStep(1)}>Continue to motion<ChevronRight /></button>
+            : step === 1 ? <><button className="btn btn--ghost" type="button" onClick={() => setStep(0)}>Change pictures</button><span className="btop__sep" aria-hidden="true" /><button className="btn btn--primary" type="button" disabled={!ready} onClick={() => setStep(2)}>Continue to style<ChevronRight /></button></>
+            : <><button className="btn btn--ghost" type="button" onClick={() => setStep(1)}>Change motion</button><span className="btop__sep" aria-hidden="true" />{short ? <Link className="btn btn--primary" to="/app/credits">Get credits</Link> : <button className="btn btn--primary" type="button" disabled={!ready || busy} onClick={generate}>{busy ? "Sending…" : `Generate · ${cost} credits`}</button>}</>}
         </div>
       </header>
       {step === 0 ? (
         <div className="bpanels">
           <aside className="panel">
-            <div className="panel__group"><h2>Two drawings</h2><p className="help">The first and the last frame of your clip. Cue draws the fourteen in between.</p></div>
+            <div className="panel__group"><h2>Two pictures</h2><p className="help">The first and the last frame of your clip: photos or drawings. Cue draws the fourteen in between.</p></div>
             <div className="panel__group"><h2>What works</h2><ul className="req"><li><span>Format</span><span>PNG, JPEG, WebP, AVIF, GIF, BMP, TIFF</span></li><li><span>Size</span><span>up to 25 MB</span></li><li><span>Dimensions</span><span>any, resized if needed</span></li><li><span>Output</span><span>512 × 320</span></li></ul></div>
-            <div className="panel__group"><h2>Same character</h2><p className="help">Both drawings should show the same character, at the same scale, on a plain background.</p></div>
+            <div className="panel__group"><h2>Same person</h2><p className="help">Both pictures should show the same person or character, at the same scale, on a plain background.</p></div>
           </aside>
           <main className="canvas" id="main">
             <div className="slots">
@@ -101,6 +107,17 @@ export function Create({ owner }: { owner: string }) {
             </div>
           </main>
         </div>
+      ) : step === 2 ? (
+        <div className="bpanels">
+          <aside className="panel">
+            <div className="panel__group"><h2>Style</h2><p className="help">Every frame, your two pictures included, is drawn in this style.</p></div>
+            <div className="panel__group"><h2>Cost</h2><p className="help">{cost} credits. If the animation fails or you cancel it, they come back.{billing.data && <> You have {billing.data.balance}.</>}</p></div>
+          </aside>
+          <main className="canvas" id="main">
+            {error && <div className="alert alert--neg" role="alert" style={{ marginBottom: 16 }}><strong>The animation wasn’t started.</strong>{error}</div>}
+            {styles.data ? <StylePicker value={style} onChange={(s) => setDraft({ ...draft, style: s })} styles={styles.data} /> : <div className="skel" style={{ height: 160 }} />}
+          </main>
+        </div>
       ) : (
         <div className="bpanels">
           <aside className="panel">
@@ -108,7 +125,7 @@ export function Create({ owner }: { owner: string }) {
               <label htmlFor="ins">What happens in between?</label>
               <textarea className="textarea" id="ins" maxLength={1000} value={text} placeholder="Walk forward, then bow." onChange={(e) => setDraft({ ...draft, text: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && text.trim()) void read() }} />
               <button className="btn" type="button" disabled={alone || reading} onClick={read}>{reading ? "Reading…" : plan && !stale ? "Read again" : "Preview plan"}</button>
-              <p className="help">English, up to three motions. Leave it empty to let the drawings decide.</p>
+              <p className="help">English, up to three motions in order. Leave it empty to let the pictures decide.</p>
             </div>
             <div className="panel__group"><h2>Try</h2><div className="chips">{EXAMPLES.map((x) => <button key={x} className="chip" type="button" onClick={() => setDraft({ ...draft, text: x })}>{x}</button>)}</div></div>
             {!alone && plan && plan.events.length > 0 && !stale && !refused && (

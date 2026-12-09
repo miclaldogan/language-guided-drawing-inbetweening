@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom"
-import { Bell, CircleHelp, Clapperboard, House, Images, LogOut, Menu, Plus, Trash2, UserRound } from "lucide-react"
+import { Bell, CircleHelp, Clapperboard, Coins, House, Images, LogOut, Menu, Palette, Plus, Trash2, UserRound } from "lucide-react"
 import { api, type Notice } from "./api"
 import { useSession } from "./session"
 import { Avatar, Mark, message, setTimeZone, useLoad, usePoll, useToast, when } from "./ui"
@@ -10,6 +10,8 @@ const NAV = [
   { to: "/app/animations", label: "Animations", icon: Clapperboard },
   { to: "/app/drawings", label: "My drawings", icon: Images },
   { to: "/app/trash", label: "Trash", icon: Trash2 },
+  { to: "/app/style", label: "Style a picture", icon: Palette },
+  { to: "/app/credits", label: "Credits", icon: Coins },
   { to: "/app/new", label: "New animation", icon: Plus },
 ]
 

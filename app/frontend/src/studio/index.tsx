@@ -5,6 +5,7 @@ import "./studio.css"
 import { Account } from "./account"
 import { ReauthHost } from "./account/reauth"
 import { Enter, FinishSignUp, Forgot, Reset, TwoStep, VerifyEmail } from "./auth"
+import { Credits } from "./billing"
 import { Create } from "./create"
 import { Drawings, Trash } from "./drawings"
 import { Help, Privacy, Terms } from "./pages"
@@ -12,6 +13,7 @@ import { JobPage } from "./job"
 import { Animations, Overview } from "./library"
 import { RequireUser, SessionHost, useSession } from "./session"
 import { Shell } from "./shell"
+import { StylizePage } from "./stylize"
 import { ToastHost } from "./ui"
 
 const DrawStudio = lazy(() => import("./draw"))
@@ -45,6 +47,9 @@ export default function Studio() {
                 <Route path="animations/:id" element={<JobPage />} />
                 <Route path="drawings" element={<Drawings />} />
                 <Route path="trash" element={<Trash />} />
+                <Route path="style" element={<StylizePage />} />
+                <Route path="credits" element={<Credits />} />
+                <Route path="billing" element={<Navigate to="/app/credits" replace />} />
                 <Route path="account/:tab?" element={<Account />} />
               </Route>
             </Route>

@@ -6,6 +6,8 @@ import { stash } from "./drawings"
 import { useSession } from "./session"
 import { Confirm, duration, Failed, isActive, jobTitle, message, Pill, useLoad, usePoll, useTitle, useToast, when } from "./ui"
 
+const STYLE_NAMES: Record<string, string> = { real: "Realistic", sketch: "Pencil sketch", ink: "Ink", watercolour: "Watercolour", gouache: "Gouache", cartoon: "Cartoon" }
+
 export function JobPage() {
   const { id = "" } = useParams()
   const navigate = useNavigate()
@@ -27,7 +29,7 @@ export function JobPage() {
     try {
       const [start, end] = await Promise.all([api.copyDrawing(job!.start_asset_id, "start_drawing"), api.copyDrawing(job!.end_asset_id, "end_drawing")])
       if (edit) { stash(user!.id, "start_drawing", start, { text: job!.command_text ?? "" }); stash(user!.id, "end_drawing", end); navigate("/app/new"); return }
-      const { job_id } = await api.submit(crypto.randomUUID(), start.id, end.id, job!.command_text, job!.plan)
+      const { job_id } = await api.submit(crypto.randomUUID(), start.id, end.id, job!.command_text, job!.plan, job!.style)
       navigate(`/app/animations/${job_id}`)
     } catch (e) { toast(message(e)) } finally { setBusy(false) }
   }
@@ -51,6 +53,7 @@ export function JobPage() {
             <dl className="kv">
               <div><dt>Instruction</dt><dd className="l">{job.command_text ?? <span className="dash">none, drawings only</span>}</dd></div>
               <div><dt>Model</dt><dd>{job.model_name ? `${job.model_name} ${job.model_version}` : <span className="dash">not started</span>}</dd></div>
+              <div><dt>Style</dt><dd>{STYLE_NAMES[job.style] ?? job.style}</dd></div>
               <div><dt>Seed</dt><dd>{job.seed}</dd></div>
               <div><dt>Generation</dt><dd>{job.duration_seconds != null ? duration(job.duration_seconds) : <span className="dash">–</span>}</dd></div>
               <div><dt>Created</dt><dd>{when(job.created_at)}</dd></div>
