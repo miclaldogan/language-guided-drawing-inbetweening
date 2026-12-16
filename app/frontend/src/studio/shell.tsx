@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react"
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom"
 import { Bell, CircleHelp, Clapperboard, Coins, House, Images, LogOut, Menu, Palette, Plus, Trash2, UserRound } from "lucide-react"
 import { api, type Notice } from "./api"
+import { setCredits } from "./balance"
+import { CreditBadge } from "./credits"
 import { useSession } from "./session"
 import { Avatar, Mark, message, setTimeZone, useLoad, usePoll, useToast, when } from "./ui"
 
@@ -51,7 +53,7 @@ export function Shell() {
         <div className="side__foot">
           <nav className="nav" aria-label="Account"><NavLink to="/app/account/profile" className={pathname.startsWith("/app/account") ? "active" : undefined}><UserRound />Account</NavLink><Link to="/help"><CircleHelp />Help</Link></nav>
           <button className="who" type="button" onClick={async () => {
-            try { await api.logout(); navigate("/login"); setUser(null) } catch (e) { toast(message(e)) }
+            try { await api.logout(); setCredits(null); navigate("/login"); setUser(null) } catch (e) { toast(message(e)) }
           }}>
             <Avatar />
             <span><span className="who__name" style={{ display: "block" }}>{name}</span><span className="who__mail"><LogOut style={{ width: 11, height: 11, display: "inline", marginRight: 4 }} aria-hidden="true" />Log out</span></span>
@@ -61,7 +63,7 @@ export function Shell() {
       <header className="topbar">
         <button className="btn btn--ghost btn--icon menu-btn" type="button" aria-label={menu ? "Close menu" : "Open menu"} aria-expanded={menu} onClick={() => setMenu(!menu)}><Menu /></button>
         <nav className="crumbs" aria-label="Breadcrumb">{pathname.startsWith("/app/animations/") ? <><Link to="/app/animations">Animations</Link><span>/</span><b>Animation</b></> : <b>{here}</b>}</nav>
-        <Notices />
+        <div className="topbar__end"><CreditBadge /><Notices /></div>
       </header>
       <main className="sheet" id="main" tabIndex={-1} ref={main}><div className="sheet__in"><Banners /><Outlet /></div></main>
     </div>
@@ -74,7 +76,7 @@ function Banners() {
   return (
     <>
       {user!.deletion_requested_at && <div className="alert alert--neg banner" role="status"><strong>This account is going to be deleted.</strong><button className="textlink" type="button" onClick={async () => { try { await api.restoreAccount(); setUser({ ...user!, deletion_requested_at: null }) } catch (e) { toast(message(e)) } }}>Keep my account</button></div>}
-      {!user!.email_verified && <div className="alert alert--warn banner" role="status"><strong>Confirm your email.</strong>We sent a link to {user!.email}. <button className="textlink" type="button" onClick={async () => { try { await api.resendVerification(); toast("Link sent") } catch (e) { toast(message(e)) } }}>Send it again</button>{import.meta.env.DEV && <> <a className="textlink" href="/__outbox" target="_blank" rel="noreferrer">Local outbox</a></>}</div>}
+      {!user!.email_verified && <div className="alert alert--warn banner" role="status"><span><strong>Confirm your email.</strong> We sent a link to {user!.email}.</span><span className="banner__acts"><button className="textlink" type="button" onClick={async () => { try { await api.resendVerification(); toast("Link sent") } catch (e) { toast(message(e)) } }}>Send it again</button>{import.meta.env.DEV && <a className="textlink" href="/__outbox" target="_blank" rel="noreferrer">Local outbox</a>}</span></div>}
     </>
   )
 }

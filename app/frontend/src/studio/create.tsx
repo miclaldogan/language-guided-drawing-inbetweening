@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type DragEvent } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ArrowDown, ArrowLeftRight, ArrowRight, ArrowUp, ChevronLeft, ChevronRight, Images, PenLine, TriangleAlert, Upload, X } from "lucide-react"
 import { api, drawingUrl, type Drawing, type Kind, type Plan, type StyleId, type Vocabulary } from "./api"
+import { refreshCredits } from "./balance"
+import { CreditBadge } from "./credits"
 import { StylePicker } from "./stylize"
 import { bareName, checkFile, PICTURES, name, Picker, useNewDrawing } from "./drawings"
 import { message, useLoad, useTitle, useToast } from "./ui"
@@ -75,6 +77,7 @@ export function Create({ owner }: { owner: string }) {
     try {
       const { job_id } = await api.submit(key.current, start!.id, end!.id, alone ? null : text.trim(), alone ? null : plan, style)
       sessionStorage.removeItem(KEY)
+      void refreshCredits()
       navigate(`/app/animations/${job_id}`)
     } catch (e) { setError(message(e)); setBusy(false) }
   }
@@ -87,6 +90,7 @@ export function Create({ owner }: { owner: string }) {
         <ol className="stepper" aria-label="Steps">{["Pictures", "Motion", "Style"].map((n, i) => <li key={n} aria-current={i === step ? "step" : undefined} className={i < step ? "is-done" : ""}>{n}</li>)}</ol>
         <div className="btop__end">
           <span className="btop__why" role="status">{why}</span>
+          <CreditBadge cost={cost} />
           {step === 0 ? <button className="btn btn--primary" type="button" disabled={!both} onClick={() => setStep(1)}>Continue to motion<ChevronRight /></button>
             : step === 1 ? <><button className="btn btn--ghost" type="button" onClick={() => setStep(0)}>Change pictures</button><span className="btop__sep" aria-hidden="true" /><button className="btn btn--primary" type="button" disabled={!ready} onClick={() => setStep(2)}>Continue to style<ChevronRight /></button></>
             : <><button className="btn btn--ghost" type="button" onClick={() => setStep(1)}>Change motion</button><span className="btop__sep" aria-hidden="true" />{short ? <Link className="btn btn--primary" to="/app/credits">Get credits</Link> : <button className="btn btn--primary" type="button" disabled={!ready || busy} onClick={generate}>{busy ? "Sending…" : `Generate · ${cost} credits`}</button>}</>}
@@ -133,7 +137,7 @@ export function Create({ owner }: { owner: string }) {
             )}
           </aside>
           <main className="canvas" id="main">
-            <div className="pair"><div className="drawing"><img src={drawingUrl(start!.id)} alt="Start drawing" /></div><span className="pair__arrow"><ArrowRight /></span><div className="drawing"><img src={drawingUrl(end!.id)} alt="End drawing" /></div><span className="pair__text">16 frames, yours first and last</span></div>
+            <div className="pair"><div className="drawing"><img src={drawingUrl(start!.id)} alt="First picture" /></div><span className="pair__arrow"><ArrowRight /></span><div className="drawing"><img src={drawingUrl(end!.id)} alt="Last picture" /></div><span className="pair__text">16 frames, yours first and last</span></div>
             {error && <div className="alert alert--neg" role="alert" style={{ marginBottom: 16 }}><strong>The animation wasn’t started.</strong>{error}</div>}
             {refused && <div className="alert alert--warn" role="alert" style={{ marginBottom: 16 }}><strong>That can’t be a plan yet.</strong>{refused}</div>}
             {unread.length > 0 && !stale && <div className="alert alert--neu" role="status" style={{ marginBottom: 16 }}><strong>Not read: {unread.map((u) => `“${u}”`).join(", ")}</strong>Only the motions below are in the plan.</div>}
@@ -204,7 +208,7 @@ function Swap({ start, end, onDone }: { start: Drawing | null; end: Drawing | nu
 }
 
 function Slot({ kind, value, other, onChange }: { kind: Kind; value: Drawing | null; other: Drawing | null; onChange: (d: Drawing | null) => void }) {
-  const label = kind === "start_drawing" ? "Start drawing" : "End drawing"
+  const label = kind === "start_drawing" ? "First picture" : "Last picture"
   const [busy, setBusy] = useState("")
   const [error, setError] = useState("")
   const [over, setOver] = useState(false)

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom"
 import { Ellipsis, Play, Plus, TriangleAlert } from "lucide-react"
 import { api, drawingUrl, frameUrl, type Job, type Stats, type Status } from "./api"
 import { useSession } from "./session"
-import { Confirm, Failed, isActive, jobTitle, Pill, Skeletons, useLoad, usePoll, useTitle, useToast, when } from "./ui"
+import { Confirm, Failed, isActive, isExample, jobTitle, Pill, Skeletons, useLoad, usePoll, useTitle, useToast, when } from "./ui"
 import { Pair } from "./drawings"
 
 export function JobCard({ job, onDelete }: { job: Job; onDelete?: (job: Job) => void }) {
@@ -21,6 +21,7 @@ export function JobCard({ job, onDelete }: { job: Job; onDelete?: (job: Job) => 
         <div className={`job__thumb${isActive(job.status) || job.status === "cancelled" ? " job__thumb--dim" : ""}`}>
           <img src={job.status === "done" ? frameUrl(job.id, 8) : drawingUrl(job.start_asset_id)} alt="" loading="lazy" width={512} height={320} />
           {job.status === "done" && <span className="job__play" aria-hidden="true"><Play fill="currentColor" /></span>}
+          {isExample(job) && <span className="job__badge" title="Made ahead of time with Wan 2.1 on a cloud GPU">Wan 2.1 example</span>}
           {job.status === "failed" && <div className="job__fail"><TriangleAlert /></div>}
           {isActive(job.status) && <div className="job__ticks">{Array.from({ length: 16 }, (_, i) => <span key={i} className={i === 0 || i === 15 ? "k" : ""} style={{ "--i": i } as CSSProperties} />)}</div>}
         </div>

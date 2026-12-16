@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Link } from "react-router-dom"
 import { Coins, Sparkles } from "lucide-react"
 import { api, type Billing, type CreditEntry } from "./api"
+import { setCredits } from "./balance"
 import { message, useLoad, useTitle, useToast, when } from "./ui"
 
 const REASON: Record<string, string> = {
@@ -21,7 +22,7 @@ export function Credits() {
   const toast = useToast()
   async function act(fn: () => Promise<Billing>, done: string) {
     setBusy(true)
-    try { setData(await fn()); toast(done) } catch (e) { toast(message(e)) } finally { setBusy(false) }
+    try { const b = await fn(); setData(b); setCredits(b.balance); toast(done) } catch (e) { toast(message(e)) } finally { setBusy(false) }
   }
   const sub = data?.subscription
   const active = sub?.status === "active"

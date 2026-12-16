@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type DragEvent } from "react"
 import { Link } from "react-router-dom"
 import { ImagePlus } from "lucide-react"
 import { api, drawingUrl, type Drawing, type Style, type StyleId } from "./api"
+import { refreshCredits } from "./balance"
 import { message, useLoad, useTitle } from "./ui"
 
 /** Style choice shared by this page and the animation builder. */
@@ -32,7 +33,6 @@ export function StylizePage() {
   const input = useRef<HTMLInputElement>(null)
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
   const cost = billing.data?.prices.picture_cost ?? 1
-  const left = billing.data?.balance
 
   function take(f?: File | null) {
     if (!f) return
@@ -44,7 +44,7 @@ export function StylizePage() {
     try {
       const label = styles.data?.find((s) => s.id === style)?.label ?? style
       const d = await api.stylePicture(file, style, `${file.name.replace(/\.[^.]+$/, "")} · ${label}`)
-      setMade((m) => [d, ...m]); billing.reload()
+      setMade((m) => [d, ...m]); billing.reload(); void refreshCredits()
     } catch (e) { setError(message(e)) } finally { setBusy(false) }
   }
   const drop = {
@@ -56,7 +56,6 @@ export function StylizePage() {
     <>
       <div className="titlerow">
         <div><h1>Style a picture</h1><p className="titlerow__sub">Turn a photo or a drawing into one of Cue’s styles. It goes to My drawings, ready to use as a first or last frame.</p></div>
-        <div className="titlerow__acts">{left !== undefined && <Link className="pill pill--draft" to="/app/credits">{left} credits</Link>}</div>
       </div>
       <div className="stylize">
         <section className="block">

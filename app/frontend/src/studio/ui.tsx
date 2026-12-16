@@ -25,7 +25,8 @@ export function Pill({ status }: { status: Status }) {
 }
 
 export const message = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong.")
-export const jobTitle = (j: Job) => j.command_text?.replace(/\.$/, "") || "Untitled animation"
+export const jobTitle = (j: Job) => j.command_text?.replace(/\.$/, "") || j.inference_params?.title || "Untitled animation"
+export const isExample = (j: Job) => j.inference_params?.example === true
 export const isActive = (s: Status) => s === "queued" || s === "running"
 
 export function Avatar({ size = 26 }: { size?: number }) {

@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
-import { ChevronLeft, ChevronRight, Copy, Download, Info, Pause, Play, RotateCw, Trash2 } from "lucide-react"
+import { ArrowRight, ChevronLeft, ChevronRight, Copy, Cpu, Download, Info, Pause, Play, RotateCw, Trash2 } from "lucide-react"
 import { api, drawingUrl, frameUrl, type Job } from "./api"
+import { refreshCredits } from "./balance"
 import { stash } from "./drawings"
 import { useSession } from "./session"
-import { Confirm, duration, Failed, isActive, jobTitle, message, Pill, useLoad, usePoll, useTitle, useToast, when } from "./ui"
+import { Confirm, duration, Failed, isActive, isExample, jobTitle, message, Pill, useLoad, usePoll, useTitle, useToast, when } from "./ui"
 
-const MODEL_LABEL: Record<string, string> = { "flow-baseline": "Quick preview", tooncrafter: "ToonCrafter" }
+const MODEL_LABEL: Record<string, string> = { "flow-baseline": "Quick preview", tooncrafter: "ToonCrafter", "wan2.1-flf2v-14b": "Wan 2.1 FLF2V 14B" }
 const STYLE_NAMES: Record<string, string> = { real: "Realistic", sketch: "Pencil sketch", ink: "Ink", watercolour: "Watercolour", gouache: "Gouache", cartoon: "Cartoon" }
 
 export function JobPage() {
@@ -23,6 +24,8 @@ export function JobPage() {
   if (error && !job) return error.status === 404 || error.status === 422 ? <div className="empty"><p>This animation doesn’t exist, or it was deleted.</p><Link className="btn" to="/app/animations">Back to animations</Link></div> : <Failed what="The animation" error={error} retry={reload} />
   if (!job) return <div className="skel" style={{ aspectRatio: "8/5", maxWidth: 900 }} aria-busy="true" />
   const label = (a: string) => vocabulary.data?.actions.find((x) => x.id === a)?.label ?? a.replace(/_/g, " ")
+  const example = isExample(job)
+  const p = job.inference_params ?? {}
   const n = job.plan?.events.length ?? 0
   // The same drawings, words and plan again. An animation owns its drawings, so they are copied.
   async function again(edit: boolean) {
@@ -31,6 +34,7 @@ export function JobPage() {
       const [start, end] = await Promise.all([api.copyDrawing(job!.start_asset_id, "start_drawing"), api.copyDrawing(job!.end_asset_id, "end_drawing")])
       if (edit) { stash(user!.id, "start_drawing", start, { text: job!.command_text ?? "" }); stash(user!.id, "end_drawing", end); navigate("/app/new"); return }
       const { job_id } = await api.submit(crypto.randomUUID(), start.id, end.id, job!.command_text, job!.plan, job!.style)
+      void refreshCredits()
       navigate(`/app/animations/${job_id}`)
     } catch (e) { toast(message(e)) } finally { setBusy(false) }
   }
@@ -47,16 +51,33 @@ export function JobPage() {
           {job.status === "done" && <a className="btn" href={`/api/jobs/${job.id}/frames.zip`} download>Frames (ZIP)</a>}
         </div>
       </div>
+      {example && (
+        <div className="example">
+          <Cpu aria-hidden="true" />
+          <div>
+            <p><b>Example made on a cloud GPU.</b> Wan 2.1, a 14-billion-parameter video model, drew these {p.frames} frames from the two pictures{job.command_text ? " and the sentence" : " alone, with no sentence"}. One clip takes about {job.duration_seconds ? Math.round(job.duration_seconds / 60) : 9} minutes on an {p.made_on?.split(", ").pop() ?? "GPU"}, so it was made ahead of time; new animations on this computer use the quick preview.</p>
+            {p.pair && <Link className="textlink" to={`/app/animations/${p.pair}`}>{job.command_text ? "Compare: the same pictures without the sentence" : "Compare: the same pictures with the sentence"}<ArrowRight aria-hidden="true" /></Link>}
+          </div>
+        </div>
+      )}
       <div className="dgrid">
-        <div className="dmain">{job.status === "done" ? <Player job={job} /> : <Progress job={job} />}</div>
+        <div className="dmain">{job.status === "done" ? <Player job={job} video={example} /> : <Progress job={job} />}</div>
         <aside className="dside">
-          <section className="card"><h2>What was used</h2>
+          <section className="card"><h2>What went in</h2>
+            <div className="ends">
+              <figure><div className="drawing"><img src={drawingUrl(job.start_asset_id)} alt="First picture" /></div><figcaption>First picture</figcaption></figure>
+              <figure><div className="drawing"><img src={drawingUrl(job.end_asset_id)} alt="Last picture" /></div><figcaption>Last picture</figcaption></figure>
+            </div>
+            <p className={`said${job.command_text ? "" : " said--none"}`}>{job.command_text ? `“${job.command_text}”` : "No sentence, only the two pictures."}</p>
+          </section>
+          <section className="card"><h2>How it was made</h2>
             <dl className="kv">
-              <div><dt>Instruction</dt><dd className="l">{job.command_text ?? <span className="dash">none, drawings only</span>}</dd></div>
+              {example && p.prompt && <div><dt>Prompt</dt><dd className="l prompt">{p.prompt}</dd></div>}
               <div><dt>Model</dt><dd>{job.model_name ? `${MODEL_LABEL[job.model_name] ?? job.model_name} ${job.model_version}` : <span className="dash">not started</span>}</dd></div>
               <div><dt>Style</dt><dd>{STYLE_NAMES[job.style] ?? job.style}</dd></div>
               <div><dt>Seed</dt><dd>{job.seed}</dd></div>
-              <div><dt>Generation</dt><dd>{job.duration_seconds != null ? duration(job.duration_seconds) : <span className="dash">–</span>}</dd></div>
+              <div><dt>Generation</dt><dd>{example && job.duration_seconds != null ? `about ${Math.round(job.duration_seconds / 60)} min, ${p.steps} steps` : job.duration_seconds != null ? duration(job.duration_seconds) : <span className="dash">–</span>}</dd></div>
+              {example && p.made_on && <div><dt>Made on</dt><dd>{p.made_on}</dd></div>}
               <div><dt>Created</dt><dd>{when(job.created_at)}</dd></div>
               <div><dt>Job</dt><dd className="mono">{job.id.slice(0, 8)}</dd></div>
             </dl>
@@ -66,6 +87,7 @@ export function JobPage() {
               <ol className="plist">{job.plan!.events.map((e, i) => <li key={e.order}><span className="cue__n">{e.order}</span><span>{i === 0 ? "First" : i === n - 1 ? "Last" : "Then"}: {label(e.action)}</span></li>)}</ol>
               {job.model_name === "flow-baseline" && <p className="note"><Info />Made with the quick preview, which blends the two pictures and doesn’t use the plan. The plan is stored for the trained model.</p>}
               {job.model_name === "tooncrafter" && <p className="note"><Info />Made with ToonCrafter on the GPU. Your sentence guides it as a hint; the step-by-step plan is not followed yet.</p>}
+              {example && <p className="note"><Info />Wan read the sentence itself. The plan is how Cue’s rule-based reader understood it; parts it doesn’t know yet are left out.</p>}
             </section>
           )}
         </aside>
@@ -99,7 +121,23 @@ function Progress({ job }: { job: Job }) {
   )
 }
 
-function Player({ job }: { job: Job }) {
+function Player({ job, video }: { job: Job; video: boolean }) {
+  const [mode, setMode] = useState<"video" | "frames">(video ? "video" : "frames")
+  const tabs = (
+    <div className="seg" role="tablist" aria-label="Show">
+      {(["video", "frames"] as const).map((m) => <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)}>{m === "video" ? "Video" : "Frame by frame"}</button>)}
+    </div>
+  )
+  if (mode === "video") return (
+    <div className="player">
+      <div className="screen"><video key={job.id} src={`/api/jobs/${job.id}/video`} autoPlay loop muted playsInline controls aria-label={jobTitle(job)} /></div>
+      <div className="controls">{tabs}<span className="controls__count">{job.inference_params?.frames ?? job.frame_count} frames{job.inference_params?.fps ? `, ${job.inference_params.fps} per second` : ", 12 per second"}</span></div>
+    </div>
+  )
+  return <Frames job={job} tabs={tabs} own={!video} />
+}
+
+function Frames({ job, tabs, own }: { job: Job; tabs: ReactNode; own: boolean }) {
   const n = job.frame_count ?? 16
   const [frame, setFrame] = useState(1)
   const [playing, setPlaying] = useState(false)
@@ -138,9 +176,10 @@ function Player({ job }: { job: Job }) {
     <div className="player" onKeyDown={keys}>
       <div className="screen" tabIndex={0} role="group" aria-label={`Frame ${frame} of ${n}`}>
         <img src={frameUrl(job.id, frame)} alt="" />
-        <span className="screen__tag">Frame {frame}{frame === 1 || frame === n ? ", your drawing" : ""}</span>
+        <span className="screen__tag">Frame {frame}{own && (frame === 1 || frame === n) ? ", your drawing" : ""}</span>
       </div>
       <div className="controls">
+        {tabs}
         <button className="btn btn--icon" type="button" aria-label={playing ? "Pause" : "Play"} onClick={toggle}>{playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}</button>
         <button className="btn btn--icon" type="button" aria-label="Previous frame" disabled={frame === 1} onClick={() => go(frame - 1)}><ChevronLeft /></button>
         <button className="btn btn--icon" type="button" aria-label="Next frame" disabled={frame === n} onClick={() => go(frame + 1)}><ChevronRight /></button>
@@ -148,7 +187,7 @@ function Player({ job }: { job: Job }) {
         <div className="controls__end"><label className="toggle"><input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} />Loop</label></div>
       </div>
       <div className="scrubber">{Array.from({ length: n }, (_, i) => <button key={i} type="button" tabIndex={i + 1 === frame ? 0 : -1} aria-label={`Frame ${i + 1}`} aria-current={i + 1 === frame} className={`${i === 0 || i === n - 1 ? "k" : ""}${i + 1 < frame ? " past" : ""}`} onClick={() => go(i + 1)} />)}</div>
-      <div className="scrub__labels"><span>Your drawing</span><span>Your drawing</span></div>
+      <div className="scrub__labels">{own ? <><span>Your drawing</span><span>Your drawing</span></> : <><span>First</span><span>Last</span></>}</div>
     </div>
   )
 }

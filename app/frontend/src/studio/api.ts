@@ -17,8 +17,14 @@ export type Drawing = { id: string; kind: Kind; content_type: string; byte_size:
 export type Event = { order: number; action: string; region: string; span?: [number, number] | null }
 export type Plan = { schema_version?: 1; source: string; events: Event[] }
 export type Status = "queued" | "running" | "done" | "failed" | "cancelled"
+/** Set by the worker, or by dev/seed_examples.py for results made elsewhere (example: true). */
+export type JobParams = {
+  example?: boolean; title?: string | null; model?: string; made_on?: string; steps?: number
+  frames?: number; fps?: number; size?: string; prompt?: string; pair?: string | null
+}
 export type Job = {
   id: string; status: Status; command_text: string | null; plan: Plan | null; seed: number
+  inference_params: JobParams
   start_asset_id: string; end_asset_id: string; frame_count: number | null
   style: StyleId; model_name: string | null; model_version: string | null
   created_at: string; started_at: string | null; finished_at: string | null
