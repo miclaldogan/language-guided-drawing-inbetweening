@@ -34,7 +34,8 @@ def archive(**extra) -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as z:
         for name, data in ({"project.json": b"{}", "layers/a.png": png()} | extra).items():
-            z.writestr(name, data)
+            # A fixed time stamp: two archives made in different seconds must still be equal.
+            z.writestr(zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0)), data)
     return buffer.getvalue()
 
 
