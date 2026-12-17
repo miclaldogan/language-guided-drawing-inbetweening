@@ -4,6 +4,8 @@ import { Bell, CircleHelp, Clapperboard, Coins, House, Images, LogOut, Menu, Pal
 import { api, type Notice } from "./api"
 import { setCredits } from "./balance"
 import { CreditBadge } from "./credits"
+import { ShowcaseBanner } from "./showcase"
+import { SHOWCASE } from "../lib/site"
 import { useSession } from "./session"
 import { Avatar, Mark, message, setTimeZone, useLoad, usePoll, useToast, when } from "./ui"
 
@@ -75,8 +77,9 @@ function Banners() {
   const toast = useToast()
   return (
     <>
+      {SHOWCASE && <ShowcaseBanner />}
       {user!.deletion_requested_at && <div className="alert alert--neg banner" role="status"><strong>This account is going to be deleted.</strong><button className="textlink" type="button" onClick={async () => { try { await api.restoreAccount(); setUser({ ...user!, deletion_requested_at: null }) } catch (e) { toast(message(e)) } }}>Keep my account</button></div>}
-      {!user!.email_verified && <div className="alert alert--warn banner" role="status"><span><strong>Confirm your email.</strong> We sent a link to {user!.email}.</span><span className="banner__acts"><button className="textlink" type="button" onClick={async () => { try { await api.resendVerification(); toast("Link sent") } catch (e) { toast(message(e)) } }}>Send it again</button>{import.meta.env.DEV && <a className="textlink" href="/__outbox" target="_blank" rel="noreferrer">Local outbox</a>}</span></div>}
+      {!SHOWCASE && !user!.email_verified && <div className="alert alert--warn banner" role="status"><span><strong>Confirm your email.</strong> We sent a link to {user!.email}.</span><span className="banner__acts"><button className="textlink" type="button" onClick={async () => { try { await api.resendVerification(); toast("Link sent") } catch (e) { toast(message(e)) } }}>Send it again</button>{import.meta.env.DEV && <a className="textlink" href="/__outbox" target="_blank" rel="noreferrer">Local outbox</a>}</span></div>}
     </>
   )
 }

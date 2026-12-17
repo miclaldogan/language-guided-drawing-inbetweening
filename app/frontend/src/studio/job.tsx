@@ -6,6 +6,7 @@ import { refreshCredits } from "./balance"
 import { stash } from "./drawings"
 import { useSession } from "./session"
 import { Confirm, duration, Failed, isActive, isExample, jobTitle, message, Pill, useLoad, usePoll, useTitle, useToast, when } from "./ui"
+import { at, SHOWCASE } from "../lib/site"
 
 const MODEL_LABEL: Record<string, string> = { "flow-baseline": "Quick preview", tooncrafter: "ToonCrafter", "wan2.1-flf2v-14b": "Wan 2.1 FLF2V 14B" }
 const STYLE_NAMES: Record<string, string> = { real: "Realistic", sketch: "Pencil sketch", ink: "Ink", watercolour: "Watercolour", gouache: "Gouache", cartoon: "Cartoon" }
@@ -47,15 +48,15 @@ export function JobPage() {
             : <button className="btn btn--danger" type="button" onClick={() => setAsk(true)}><Trash2 />Delete</button>}
           {(job.status === "failed" || job.status === "cancelled") && <button className="btn btn--primary" type="button" disabled={busy} onClick={() => again(false)}><RotateCw />Try again</button>}
           <button className="btn" type="button" disabled={busy} onClick={() => again(true)}><Copy />Duplicate and edit</button>
-          {job.status === "done" && <a className="btn btn--primary" href={`/api/jobs/${job.id}/video?download=true`} download><Download />Download MP4</a>}
-          {job.status === "done" && <a className="btn" href={`/api/jobs/${job.id}/frames.zip`} download>Frames (ZIP)</a>}
+          {job.status === "done" && <a className="btn btn--primary" href={at(`/api/jobs/${job.id}/video?download=true`)} download><Download />Download MP4</a>}
+          {job.status === "done" && <a className="btn" href={at(`/api/jobs/${job.id}/frames.zip`)} download>Frames (ZIP)</a>}
         </div>
       </div>
       {example && (
         <div className="example">
           <Cpu aria-hidden="true" />
           <div>
-            <p><b>Example made on a cloud GPU.</b> Wan 2.1, a 14-billion-parameter video model, drew these {p.frames} frames from the two pictures{job.command_text ? " and the sentence" : " alone, with no sentence"}. One clip takes about {job.duration_seconds ? Math.round(job.duration_seconds / 60) : 9} minutes on an {p.made_on?.split(", ").pop() ?? "GPU"}, so it was made ahead of time; new animations on this computer use the quick preview.</p>
+            <p><b>Example made on a cloud GPU.</b> Wan 2.1, a 14-billion-parameter video model, drew these {p.frames} frames from the two pictures{job.command_text ? " and the sentence" : " alone, with no sentence"}. One clip takes about {job.duration_seconds ? Math.round(job.duration_seconds / 60) : 9} minutes on an {p.made_on?.split(", ").pop() ?? "GPU"}, so it was made ahead of time{SHOWCASE ? "." : "; new animations on this computer use the quick preview."}</p>
             {p.pair && <Link className="textlink" to={`/app/animations/${p.pair}`}>{job.command_text ? "Compare: the same pictures without the sentence" : "Compare: the same pictures with the sentence"}<ArrowRight aria-hidden="true" /></Link>}
           </div>
         </div>
@@ -130,7 +131,7 @@ function Player({ job, video }: { job: Job; video: boolean }) {
   )
   if (mode === "video") return (
     <div className="player">
-      <div className="screen"><video key={job.id} src={`/api/jobs/${job.id}/video`} autoPlay loop muted playsInline controls aria-label={jobTitle(job)} /></div>
+      <div className="screen"><video key={job.id} src={at(`/api/jobs/${job.id}/video`)} autoPlay loop muted playsInline controls aria-label={jobTitle(job)} /></div>
       <div className="controls">{tabs}<span className="controls__count">{job.inference_params?.frames ?? job.frame_count} frames{job.inference_params?.fps ? `, ${job.inference_params.fps} per second` : ", 12 per second"}</span></div>
     </div>
   )

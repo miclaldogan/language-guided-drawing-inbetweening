@@ -27,6 +27,7 @@ function localOutbox(): Plugin {
 }
 
 export default defineConfig({
+  base: process.env.CUE_BASE ?? "/",  // /cue/ for the showcase on iclaldogan.tech
   plugins: [react(), tailwindcss(), localOutbox()],
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname, "./src") },

@@ -13,6 +13,7 @@ import type { Pt } from "./engine/view"
 import { BrushPanel, ColourPanel, GuidePanel, LayerPanel, PenPanel } from "./panels"
 import { loadSettings, storeSettings } from "./settings"
 import "./draw.css"
+import { at } from "../../lib/site"
 
 const TOOLS: [Tool, string, string, typeof Move][] = [
   ["brush", "Brush", "B", BrushIcon], ["erase", "Eraser", "E", Eraser], ["smudge", "Smudge", "S", Fingerprint], ["fill", "Fill", "G", PaintBucket], ["pick", "Pick a colour", "I", Pipette],
@@ -304,7 +305,7 @@ function Versions({ id, current, onOpen, onClose }: { id: string; current: numbe
     <Dialog title="Earlier versions" onClose={onClose} wide>
       {error && <p className="err" role="alert">{error}</p>}
       {rows?.length === 0 && <p>Nothing has been saved yet.</p>}
-      <div className="picker">{rows?.map((r) => <div key={r.number}><button className="drawing" type="button" aria-label={`Open version ${r.number}`} onClick={() => onOpen(r.number).catch(() => setError("This version couldn’t be opened."))}><img src={`/api/projects/${id}/preview?version=${r.number}`} alt="" loading="lazy" /></button><span className="draw__name">Version {r.number}{r.number === current ? ", newest" : ""}</span></div>)}</div>
+      <div className="picker">{rows?.map((r) => <div key={r.number}><button className="drawing" type="button" aria-label={`Open version ${r.number}`} onClick={() => onOpen(r.number).catch(() => setError("This version couldn’t be opened."))}><img src={at(`/api/projects/${id}/preview?version=${r.number}`)} alt="" loading="lazy" /></button><span className="draw__name">Version {r.number}{r.number === current ? ", newest" : ""}</span></div>)}</div>
       <div className="dialog__acts"><button className="btn" type="button" onClick={onClose}>Close</button></div>
     </Dialog>
   )

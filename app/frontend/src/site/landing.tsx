@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react"
 import { ArrowRight, ArrowUpRight, Check, ImagePlus, LoaderCircle, Sparkles } from "lucide-react"
 import { Cue } from "@/lib/cue"
 import { Sketch } from "./sketch"
+import { at, SHOWCASE } from "../lib/site"
 
 const ease = [0.23, 1, 0.32, 1] as const
 
@@ -72,7 +73,7 @@ export function Hero() {
           <a href="#try" className="group inline-flex h-12 items-center gap-2 rounded-full bg-pink px-6 font-semibold text-[#160a10] transition-transform duration-150 ease-out active:scale-[0.97]">
             Try one picture free <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
           </a>
-          <a href="/register" className="inline-flex h-12 items-center gap-2 rounded-full px-5 font-medium ring-1 ring-chalk/25 transition-colors hover:bg-chalk/10">
+          <a href={at("/register")} className="inline-flex h-12 items-center gap-2 rounded-full px-5 font-medium ring-1 ring-chalk/25 transition-colors hover:bg-chalk/10">
             Create an account <ArrowUpRight className="size-4" />
           </a>
           <span className="text-sm text-chalk/55">20 credits when you sign up. No card.</span>
@@ -220,7 +221,7 @@ export function TryFree() {
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    fetch("/api/styles").then((r) => (r.ok ? r.json() : null)).then((s: Style[] | null) => {
+    fetch(at("/api/styles")).then((r) => (r.ok ? r.json() : null)).then((s: Style[] | null) => {
       if (s?.length) setStyles([...s.filter((x) => x.id !== "real"), ...s.filter((x) => x.id === "real")])
     }).catch(() => {})
   }, [])
@@ -235,12 +236,13 @@ export function TryFree() {
   }
   async function run() {
     if (!file) return
+    if (SHOWCASE) { setState("error"); setError("This is a showcase copy of Cue, so pictures aren’t styled here. Nothing was uploaded."); return }
     setState("busy"); setError("")
     const body = new FormData()
     body.append("style", style)
     body.append("file", file)
     try {
-      const res = await fetch("/api/styles/try", { method: "POST", body, credentials: "same-origin" })
+      const res = await fetch(at("/api/styles/try"), { method: "POST", body, credentials: "same-origin" })
       if (res.ok) { setResult(URL.createObjectURL(await res.blob())); setState("used"); return }
       const data = await res.json().catch(() => null)
       if (data?.error?.code === "guest_try_used") { setState("used"); setError(data.error.message); return }
@@ -303,7 +305,7 @@ export function TryFree() {
                 {state === "busy" ? "Styling…" : "Style my picture"} <Sparkles className="size-4" />
               </button>
             ) : (
-              <a href="/register" className="inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 font-semibold text-paper">
+              <a href={at("/register")} className="inline-flex h-12 items-center gap-2 rounded-full bg-ink px-6 font-semibold text-paper">
                 Create a free account to go on <ArrowUpRight className="size-4" />
               </a>
             )}
@@ -323,7 +325,7 @@ const DEFAULT_PRICES: Prices = { plan_price_usd: 4, plan_credits: 300, welcome_c
 
 export function Pricing() {
   const [p, setP] = useState(DEFAULT_PRICES)
-  useEffect(() => { fetch("/api/billing/prices").then((r) => (r.ok ? r.json() : null)).then((x) => x && setP(x)).catch(() => {}) }, [])
+  useEffect(() => { fetch(at("/api/billing/prices")).then((r) => (r.ok ? r.json() : null)).then((x) => x && setP(x)).catch(() => {}) }, [])
   const plans = [
     { name: "Try", price: "Free", note: "No account", items: ["One styled picture", "Every style", "Marked with a small “Cue”"], cta: ["Try it now", "#try"], strong: false },
     { name: "Account", price: "Free", note: `${p.welcome_credits} credits once`, items: [`${p.welcome_credits / p.picture_cost} styled pictures, or ${Math.floor(p.welcome_credits / p.generation_cost)} animations`, "Drawing studio and library", "Motion plans from your sentence"], cta: ["Create an account", "/register"], strong: false },
@@ -397,7 +399,7 @@ export function Closing() {
       <div className="mx-auto max-w-[1600px]">
         <h2 id="close-title" className="font-heading text-[clamp(3rem,1.6rem+6vw,8.5rem)] font-[780] leading-[0.85] tracking-[-0.05em]">Bring two pictures.<br />Say the middle.</h2>
         <div className="mt-10 flex flex-wrap gap-3">
-          <a href="/register" className="group inline-flex h-14 items-center gap-3 rounded-full bg-[#160a10] px-7 text-lg font-semibold text-pink transition-transform duration-150 active:scale-[0.97]">
+          <a href={at("/register")} className="group inline-flex h-14 items-center gap-3 rounded-full bg-[#160a10] px-7 text-lg font-semibold text-pink transition-transform duration-150 active:scale-[0.97]">
             Start free <ArrowUpRight className="size-5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </a>
           <a href="#try" className="inline-flex h-14 items-center rounded-full px-6 text-lg font-medium ring-1 ring-[#160a10]/30">Try one picture</a>

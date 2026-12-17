@@ -1,3 +1,5 @@
+import { at } from "../lib/site"
+
 export type Prefs = { time_zone?: string; reduced_motion?: boolean; mail_job_done?: boolean; mail_job_failed?: boolean; canvas_width?: number; canvas_height?: number }
 export type User = {
   id: string; email: string; display_name: string | null; username: string | null; bio: string | null
@@ -56,7 +58,7 @@ export function whenSignedOut(fn: () => void) { onSignedOut = fn }
 async function call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
   let res: Response
   try {
-    res = await fetch(`/api${path}`, {
+    res = await fetch(at(`/api${path}`), {
       method,
       credentials: "same-origin",
       headers: body instanceof FormData || body === undefined ? headers : { "Content-Type": "application/json", ...headers },
@@ -73,7 +75,7 @@ async function call<T>(method: string, path: string, body?: unknown, headers: Re
 }
 
 async function blob(path: string): Promise<Blob> {
-  const res = await fetch(`/api${path}`, { credentials: "same-origin" }).catch(() => null)
+  const res = await fetch(at(`/api${path}`), { credentials: "same-origin" }).catch(() => null)
   if (res?.ok) return res.blob()
   const data = await res?.json().catch(() => null)
   throw new ApiError(res?.status ?? 0, data?.error?.code ?? "offline", data?.error?.message ?? "The server didn’t answer. Try again.")
@@ -177,5 +179,5 @@ export const api = {
   validate: (plan: Plan) => post<{ valid: boolean; issues: { message: string }[] }>("/plans/validate", plan),
 }
 
-export const drawingUrl = (id: string) => `/api/assets/${id}/content`
-export const frameUrl = (id: string, n: number) => `/api/jobs/${id}/frames/${n}`
+export const drawingUrl = (id: string) => at(`/api/assets/${id}/content`)
+export const frameUrl = (id: string, n: number) => at(`/api/jobs/${id}/frames/${n}`)

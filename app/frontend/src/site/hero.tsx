@@ -5,6 +5,7 @@ import { LiveOrb } from "@/components/ui/live-orb"
 import { Cue } from "@/lib/cue"
 import { Sketch } from "./sketch"
 import { useMedia } from "./use-media"
+import { at } from "../lib/site"
 
 /** The cast: one orb per lane of the cue sheet. They watch the pointer — eyes first. */
 export const CAST = {
@@ -93,7 +94,7 @@ export function Hero() {
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <a
-                href="/app"
+                href={at("/app")}
                 className="group inline-flex h-12 items-center gap-2 rounded-full bg-pink px-6 font-semibold text-[#160a10] transition-transform duration-150 ease-out active:scale-[0.97]"
               >
                 Open the studio

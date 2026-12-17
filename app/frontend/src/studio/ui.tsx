@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 import { Check, CircleAlert, CircleDashed, Eye, EyeOff, LoaderCircle, X } from "lucide-react"
 import { ApiError, type Job, type Status } from "./api"
 import { useSession } from "./session"
+import { at } from "../lib/site"
 
 export function Mark() {
   return (
@@ -32,7 +33,7 @@ export const isActive = (s: Status) => s === "queued" || s === "running"
 export function Avatar({ size = 26 }: { size?: number }) {
   const { user, avatar } = useSession()
   const name = user!.display_name || user!.email
-  return <span className="avatar" aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.42 }}>{user!.has_avatar ? <img src={`/api/account/avatar?v=${avatar}`} alt="" /> : name[0]?.toLocaleUpperCase("tr")}</span>
+  return <span className="avatar" aria-hidden="true" style={{ width: size, height: size, fontSize: size * 0.42 }}>{user!.has_avatar ? <img src={at(`/api/account/avatar?v=${avatar}`)} alt="" /> : name[0]?.toLocaleUpperCase("tr")}</span>
 }
 
 let zone: string | undefined

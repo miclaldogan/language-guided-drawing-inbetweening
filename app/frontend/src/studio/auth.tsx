@@ -4,6 +4,7 @@ import Cue from "@/lib/cue"
 import { api, ApiError, type Method, type Provider } from "./api"
 import { useSession } from "./session"
 import { Mark, message, Password, useTitle, useToast } from "./ui"
+import { at, SHOWCASE } from "../lib/site"
 
 const MIN = 8
 export const PROVIDER: Record<Provider, string> = { google: "Google", github: "GitHub" }
@@ -173,15 +174,17 @@ export function Enter({ create }: { create: boolean }) {
     <Frame title={create ? "Create account" : "Log in"}>
       <form className="auth__box" noValidate onSubmit={submit}>
         <h1>{create ? "Create your account" : "Log in to Cue"}</h1>
-        <nav className="seg" aria-label="Account" data-tab={create ? "create" : "login"}>
-          <span className="seg__thumb" aria-hidden="true" />
-          <button type="button" aria-selected={!create} aria-current={!create ? "page" : undefined} onClick={() => navigate("/login", { state: { from }, replace: true })}>Log in</button>
-          <button type="button" aria-selected={create} aria-current={create ? "page" : undefined} onClick={() => navigate("/register", { state: { from }, replace: true })}>Create account</button>
-        </nav>
+        {SHOWCASE ? <div className="alert alert--neu" role="note"><span><strong>This is a showcase of Cue.</strong> Log in with the demo account you were given to see the examples.</span></div> : (
+          <nav className="seg" aria-label="Account" data-tab={create ? "create" : "login"}>
+            <span className="seg__thumb" aria-hidden="true" />
+            <button type="button" aria-selected={!create} aria-current={!create ? "page" : undefined} onClick={() => navigate("/login", { state: { from }, replace: true })}>Log in</button>
+            <button type="button" aria-selected={create} aria-current={create ? "page" : undefined} onClick={() => navigate("/register", { state: { from }, replace: true })}>Create account</button>
+          </nav>
+        )}
         {problem && !error && <div className="alert alert--neg" role="alert"><strong>{problem}</strong></div>}
         {providers.length > 0 && (
           <>
-            <div className="auth__providers">{providers.map((p) => <a key={p} className="btn btn--lg" href={`/api/auth/oauth/${p}/start`}><ProviderIcon p={p} />Continue with {PROVIDER[p]}</a>)}</div>
+            <div className="auth__providers">{providers.map((p) => <a key={p} className="btn btn--lg" href={at(`/api/auth/oauth/${p}/start`)}><ProviderIcon p={p} />Continue with {PROVIDER[p]}</a>)}</div>
             <p className="auth__or"><span>or with your email</span></p>
           </>
         )}
@@ -193,7 +196,7 @@ export function Enter({ create }: { create: boolean }) {
           {error?.field === "email" && <p className="err" id="em-e" role="alert">{error.text}</p>}
         </div>
         <Password id="pw" label="Password" value={password} onChange={setPassword} autoComplete={create ? "new-password" : "current-password"} error={error?.field === "password" ? error.text : undefined} describedBy={create ? "rules" : undefined}>
-          {!create && <Link to="/forgot-password" state={{ email }}>Forgot password?</Link>}
+          {!create && !SHOWCASE && <Link to="/forgot-password" state={{ email }}>Forgot password?</Link>}
         </Password>
         {create && <><Rules password={password} email={email} /><Terms on={accepted} onChange={(on) => { setAccepted(on); setMissing(false) }} error={missing ? TERMS_MISSING : ""} /></>}
         <Submit busy={busy} busyText={create ? "Creating…" : "Logging in…"}>{create ? "Create account" : "Log in"}</Submit>
@@ -249,7 +252,7 @@ export function TwoStep() {
                 </>
               )}
               {error && <p className="err" id="code-e" role="alert">{error}</p>}
-              {asks && sent === way && <p className="auth__note">{import.meta.env.DEV && <>No mail or SMS service set up? <a className="textlink" href="/__outbox" target="_blank" rel="noreferrer">Open the local outbox</a>. </>}<button className="textlink" type="button" onClick={send}>Send another code</button></p>}
+              {asks && sent === way && <p className="auth__note">{import.meta.env.DEV && <>No mail or SMS service set up? <a className="textlink" href={at("/__outbox")} target="_blank" rel="noreferrer">Open the local outbox</a>. </>}<button className="textlink" type="button" onClick={send}>Send another code</button></p>}
             </>
           )}
       </form>
@@ -296,7 +299,7 @@ export function Forgot() {
         {sent ? (
           <>
             <div className="alert ok" role="status"><strong>If {email.trim()} has an account, a link is on its way.</strong>It works once and expires in 30 minutes.</div>
-            {import.meta.env.DEV && <p className="auth__note">Local demo: no mail is sent. <a className="textlink" href="/__outbox" target="_blank" rel="noreferrer">Open the local outbox</a></p>}
+            {import.meta.env.DEV && <p className="auth__note">Local demo: no mail is sent. <a className="textlink" href={at("/__outbox")} target="_blank" rel="noreferrer">Open the local outbox</a></p>}
             <p className="auth__note">Nothing after a minute? Look in spam, or <button className="textlink" type="button" onClick={() => setSent(false)}>try another address</button>.</p>
           </>
         ) : (

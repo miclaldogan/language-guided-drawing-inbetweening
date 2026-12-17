@@ -5,6 +5,7 @@ import Cue from "@/lib/cue"
 import { api, drawingUrl, type Drawing, type Kind } from "./api"
 import { useSession } from "./session"
 import { Confirm, Dialog, Failed, message, Skeletons, useLoad, useTitle, useToast, when } from "./ui"
+import { at } from "../lib/site"
 
 export function Pair() {
   return (
@@ -96,7 +97,7 @@ export function Drawings() {
           <div className="draws">
             {works.map((p) => (
               <article className="draw" key={p.id}>
-                <Link className="drawing" to={`/app/draw/${p.id}`} aria-label={`Open ${p.title}`}>{p.version > 0 && <img src={`/api/projects/${p.id}/preview?version=${p.version}`} alt="" loading="lazy" />}</Link>
+                <Link className="drawing" to={`/app/draw/${p.id}`} aria-label={`Open ${p.title}`}>{p.version > 0 && <img src={at(`/api/projects/${p.id}/preview?version=${p.version}`)} alt="" loading="lazy" />}</Link>
                 <div className="draw__cap"><span className="draw__name">{p.title}</span><span className="draw__meta">{when(p.updated_at)} · {p.width} × {p.height}</span></div>
                 <div className="draw__acts"><Link className="btn btn--ghost" to={`/app/draw/${p.id}`}><PenLine />Open</Link><button className="btn btn--danger" type="button" aria-label={`Move ${p.title} to the trash`} onClick={() => act(() => api.updateProject(p.id, { trashed: true }), "Moved to the trash")}><Trash2 />Trash</button></div>
               </article>
@@ -160,7 +161,7 @@ export function Trash() {
   const toast = useToast()
   const { data, error, reload } = useLoad(async () => { const [d, p] = await Promise.all([api.drawings(true), api.projects(true)]); return { d, p } })
   const [doomed, setDoomed] = useState<{ id: string; title: string; project: boolean } | null>(null)
-  const rows = data ? [...data.p.map((p) => ({ id: p.id, title: p.title, project: true, src: p.version ? `/api/projects/${p.id}/preview?version=${p.version}` : "", at: p.trashed_at! })), ...data.d.map((d) => ({ id: d.id, title: name(d), project: false, src: drawingUrl(d.id), at: d.trashed_at! }))].sort((a, b) => b.at.localeCompare(a.at)) : []
+  const rows = data ? [...data.p.map((p) => ({ id: p.id, title: p.title, project: true, src: p.version ? at(`/api/projects/${p.id}/preview?version=${p.version}`) : "", at: p.trashed_at! })), ...data.d.map((d) => ({ id: d.id, title: name(d), project: false, src: drawingUrl(d.id), at: d.trashed_at! }))].sort((a, b) => b.at.localeCompare(a.at)) : []
   return (
     <>
       <div className="titlerow"><div><h1>Trash</h1><p className="titlerow__sub">Drawings here are erased after 30 days.</p></div></div>

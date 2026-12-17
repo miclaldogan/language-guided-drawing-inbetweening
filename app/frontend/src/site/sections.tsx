@@ -4,6 +4,7 @@ import { ArrowUpRight } from "lucide-react"
 import { Cue } from "@/lib/cue"
 import { LiveOrb } from "@/components/ui/live-orb"
 import { Sketch, useFrames, type Hand } from "./sketch"
+import { at } from "../lib/site"
 
 const ease = [0.23, 1, 0.32, 1] as const
 
@@ -31,7 +32,7 @@ export function LightTable() {
   return (
     <section ref={ref} aria-labelledby="table-title" className="relative overflow-hidden bg-night">
       <motion.img
-        src="/art/lighttable-hero.webp"
+        src={at("/art/lighttable-hero.webp")}
         alt="A light table at night: sheets of animation paper on a peg bar, the top drawing turned and smiling, earlier drawings glowing through it."
         className="h-[min(100svh,980px)] w-full object-cover"
         style={reduce ? undefined : { scale }}
@@ -130,7 +131,7 @@ export function Storyboard() {
         </Rise>
       </div>
       <Rise delay={0.1}>
-        <img src="/art/storyboard-flat.webp" width={2520} height={700} loading="lazy" className="mt-12 w-full" alt="Six sheets of animation paper laid side by side on a dark desk, showing a character glancing left, raising a hand, turning and smiling." />
+        <img src={at("/art/storyboard-flat.webp")} width={2520} height={700} loading="lazy" className="mt-12 w-full" alt="Six sheets of animation paper laid side by side on a dark desk, showing a character glancing left, raising a hand, turning and smiling." />
       </Rise>
     </section>
   )
@@ -161,15 +162,15 @@ export function History() {
         <Rise delay={0.1} className="md:col-span-7">
           <figure className="overflow-hidden rounded-sm bg-black">
             <video ref={vid} muted loop playsInline preload="none" poster="/archive/fantasmagorie-1908-poster.jpg" className="aspect-[4/3] w-full object-cover" aria-label="Émile Cohl's Fantasmagorie, 1908: a hand draws a clown in white line on black, and the drawing begins to move.">
-              <source src="/archive/fantasmagorie-1908.webm" type="video/webm" />
+              <source src={at("/archive/fantasmagorie-1908.webm")} type="video/webm" />
             </video>
           </figure>
           <figcaption className="mt-2 text-sm text-ink/60">Émile Cohl, Fantasmagorie, 1908 (excerpt)</figcaption>
         </Rise>
-        <Rise className="md:col-span-4"><img src="/archive/phenakistiscope-disc-dancing-man-simon.webp" alt="A hand-coloured phenakistiscope disc with a dancing figure in twelve poses." width={1024} height={1014} loading="lazy" className="w-full rounded-full" /><p className="mt-2 text-sm text-ink/60">Phenakistiscope disc, 1830s</p></Rise>
-        <Rise delay={0.08} className="md:col-span-8 md:self-end"><img src="/archive/plate-number-57-walking-turning.webp" alt="Muybridge plate of a woman with a basket, walking and turning, in three rows of frames." width={1024} height={645} loading="lazy" className="w-full" /><p className="mt-2 text-sm text-ink/60">Eadweard Muybridge, Walking turning, 1887 — one motion, recorded under control, the way Cue’s dataset plans it</p></Rise>
+        <Rise className="md:col-span-4"><img src={at("/archive/phenakistiscope-disc-dancing-man-simon.webp")} alt="A hand-coloured phenakistiscope disc with a dancing figure in twelve poses." width={1024} height={1014} loading="lazy" className="w-full rounded-full" /><p className="mt-2 text-sm text-ink/60">Phenakistiscope disc, 1830s</p></Rise>
+        <Rise delay={0.08} className="md:col-span-8 md:self-end"><img src={at("/archive/plate-number-57-walking-turning.webp")} alt="Muybridge plate of a woman with a basket, walking and turning, in three rows of frames." width={1024} height={645} loading="lazy" className="w-full" /><p className="mt-2 text-sm text-ink/60">Eadweard Muybridge, Walking turning, 1887 — one motion, recorded under control, the way Cue’s dataset plans it</p></Rise>
       </div>
-      <div className="mt-16 overflow-hidden" aria-hidden><img src="/archive/zoetrope-strip-dancers.jpg" alt="" width={4000} height={470} className="h-28 w-auto max-w-none md:h-40" /></div>
+      <div className="mt-16 overflow-hidden" aria-hidden><img src={at("/archive/zoetrope-strip-dancers.jpg")} alt="" width={4000} height={470} className="h-28 w-auto max-w-none md:h-40" /></div>
     </section>
   )
 }
@@ -224,7 +225,7 @@ export function Closing() {
       <div className="mx-auto grid max-w-[1600px] items-center gap-10 md:grid-cols-[1fr_auto]">
         <div>
           <h2 id="close-title" className="font-heading text-[clamp(3rem,1.6rem+6vw,8.5rem)] font-[780] leading-[0.85] tracking-[-0.05em]">Bring two<br />drawings.</h2>
-          <a href="/app" className="group mt-10 inline-flex h-14 items-center gap-3 rounded-full bg-[#160a10] px-7 text-lg font-semibold text-pink transition-transform duration-150 active:scale-[0.97]">
+          <a href={at("/app")} className="group mt-10 inline-flex h-14 items-center gap-3 rounded-full bg-[#160a10] px-7 text-lg font-semibold text-pink transition-transform duration-150 active:scale-[0.97]">
             Open the studio <ArrowUpRight className="size-5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </a>
         </div>
@@ -254,11 +255,11 @@ export function Footer() {
         <div className="mt-10 grid gap-8 text-sm text-chalk/60 md:grid-cols-4">
           <p className="text-base text-chalk/80">Cue turns two pictures and a sentence into motion, drawn in the style you choose. Started as a university AI engineering design project.</p>
           <ul className="space-y-1.5">
-            <li><a className="hover:text-pink" href="/app">Studio</a></li>
+            <li><a className="hover:text-pink" href={at("/app")}>Studio</a></li>
             <li><a className="hover:text-pink" href="https://github.com/miclaldogan/language-guided-drawing-inbetweening">Source on GitHub</a></li>
             <li><a className="hover:text-pink" href="#try">Try one picture</a></li>
             <li><a className="hover:text-pink" href="#pricing">Pricing</a></li>
-            <li><a className="hover:text-pink" href="/terms">Terms</a> · <a className="hover:text-pink" href="/privacy">Privacy</a></li>
+            <li><a className="hover:text-pink" href={at("/terms")}>Terms</a> · <a className="hover:text-pink" href={at("/privacy")}>Privacy</a></li>
           </ul>
           <p>Elazığ, Türkiye<br /><span className="tabular-nums">{time}</span> local time</p>
           <p className="leading-relaxed">

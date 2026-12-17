@@ -14,6 +14,8 @@ import { Animations, Overview } from "./library"
 import { RequireUser, SessionHost, useSession } from "./session"
 import { Shell } from "./shell"
 import { StylizePage } from "./stylize"
+import { Closed } from "./showcase"
+import { SHOWCASE } from "../lib/site"
 import { ToastHost } from "./ui"
 
 const DrawStudio = lazy(() => import("./draw"))
@@ -29,8 +31,8 @@ export default function Studio() {
         <SessionHost>
           <Routes>
             <Route path="login" element={<Enter create={false} />} />
-            <Route path="register" element={<Enter create />} />
-            <Route path="forgot-password" element={<Forgot />} />
+            <Route path="register" element={SHOWCASE ? <Navigate to="/login" replace /> : <Enter create />} />
+            <Route path="forgot-password" element={SHOWCASE ? <Navigate to="/login" replace /> : <Forgot />} />
             <Route path="finish-sign-up" element={<FinishSignUp />} />
             <Route path="two-step" element={<TwoStep />} />
             <Route path="verify-email" element={<VerifyEmail />} />
@@ -39,15 +41,17 @@ export default function Studio() {
             <Route path="help" element={<Help />} />
             <Route path="reset-password" element={<Reset />} />
             <Route element={<RequireUser><ReauthHost><Outlet /></ReauthHost></RequireUser>}>
-              <Route path="app/draw/:id" element={<Suspense fallback={<div className="boot">Opening the drawing studio…</div>}><DrawStudio /></Suspense>} />
-              <Route path="app/new" element={<NewAnimation />} />
+              {!SHOWCASE && <Route path="app/draw/:id" element={<Suspense fallback={<div className="boot">Opening the drawing studio…</div>}><DrawStudio /></Suspense>} />}
+              {!SHOWCASE && <Route path="app/new" element={<NewAnimation />} />}
               <Route path="app" element={<Shell />}>
                 <Route index element={<Overview />} />
                 <Route path="animations" element={<Animations />} />
                 <Route path="animations/:id" element={<JobPage />} />
                 <Route path="drawings" element={<Drawings />} />
                 <Route path="trash" element={<Trash />} />
-                <Route path="style" element={<StylizePage />} />
+                <Route path="style" element={SHOWCASE ? <Closed what="Style a picture" /> : <StylizePage />} />
+                {SHOWCASE && <Route path="new" element={<Closed what="New animation" />} />}
+                {SHOWCASE && <Route path="draw/:id" element={<Closed what="Drawing studio" />} />}
                 <Route path="credits" element={<Credits />} />
                 <Route path="billing" element={<Navigate to="/app/credits" replace />} />
                 <Route path="account/:tab?" element={<Account />} />
