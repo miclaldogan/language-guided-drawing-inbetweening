@@ -1,0 +1,872 @@
+[
+ {
+  "text": "She walks forward slowly, like she's thinking about something.",
+  "actions": [
+   "walk_forward"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "the knight takes a step back",
+  "actions": [
+   "step_back"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "My character jumps forward once.",
+  "actions": [
+   "hop_forward"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "Make him crouch down behind the wall.",
+  "actions": [
+   "crouch"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "The old butler bows politely.",
+  "actions": [
+   "bow"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "A little girl looks up at the stars.",
+  "actions": [
+   "look_up"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "he hangs his head in shame",
+  "actions": [
+   "head_down"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "Raise both hands above your head!",
+  "actions": [
+   "arms_up"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "The zombie stretches both of its arms out in front of it.",
+  "actions": [
+   "arms_forward"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "The captain points ahead with his right arm.",
+  "actions": [
+   "point_ahead"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "step up onto the box",
+  "actions": [
+   "step_up"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "The robot strolls ahead across the empty street",
+  "actions": [
+   "walk_forward"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "I want my character to duck down really quick",
+  "actions": [
+   "crouch"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "She's gazing up at the ceiling.",
+  "actions": [
+   "look_up"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "the boy hops foward over a small puddle",
+  "actions": [
+   "hop_forward"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "He climbs onto a low platform.",
+  "actions": [
+   "step_up"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "The dancer lifts her arms high into the air",
+  "actions": [
+   "arms_up"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "The detective backs up one step, suprised.",
+  "actions": [
+   "step_back"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "the girl lowers her head sadly",
+  "actions": [
+   "head_down"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "Can you make the wizard reach forward with both hands?",
+  "actions": [
+   "arms_forward"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "The guide is pointing at the mountain in front of him",
+  "actions": [
+   "point_ahead"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "He leans his upper body forward to greet the king.",
+  "actions": [
+   "bow"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "squat down",
+  "actions": [
+   "crouch"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "The soldier marched forward with confidence.",
+  "actions": [
+   "walk_forward"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "An astronaut makes a small leap forward on the moon.",
+  "actions": [
+   "hop_forward"
+  ],
+  "kind": "one"
+ },
+ {
+  "text": "She walks forward and then bows.",
+  "actions": [
+   "walk_forward",
+   "bow"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "Before crouching, the thief looks up.",
+  "actions": [
+   "look_up",
+   "crouch"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "The knight raises both arms after he steps back.",
+  "actions": [
+   "step_back",
+   "arms_up"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "After hopping forward, he points ahead.",
+  "actions": [
+   "hop_forward",
+   "point_ahead"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "He looks down at the floor before he takes a step back.",
+  "actions": [
+   "head_down",
+   "step_back"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "My character steps onto the box and throws both arms up in victory!",
+  "actions": [
+   "step_up",
+   "arms_up"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "The boy jumps forward like a frog after crouching.",
+  "actions": [
+   "crouch",
+   "hop_forward"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "Look up, then point straight ahead.",
+  "actions": [
+   "look_up",
+   "point_ahead"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "The ninja leaps forward and lands in a crouch.",
+  "actions": [
+   "hop_forward",
+   "crouch"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "She bows after walking up to the audience.",
+  "actions": [
+   "walk_forward",
+   "bow"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "the monster walks foward with heavy steps and then reaches out with both arms",
+  "actions": [
+   "walk_forward",
+   "arms_forward"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "He lowered his head, then slowly looked up at the sky.",
+  "actions": [
+   "head_down",
+   "look_up"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "Before she steps up on the crate, she takes one step back.",
+  "actions": [
+   "step_back",
+   "step_up"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "The singer lifts both arms up and then takes a bow.",
+  "actions": [
+   "arms_up",
+   "bow"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "Once he has climbed on the step, the teacher points forward.",
+  "actions": [
+   "step_up",
+   "point_ahead"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "The robot extends both arms in front of him, then drops its head as if the battery died.",
+  "actions": [
+   "arms_forward",
+   "head_down"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "The child hops forward, then looks up at the balloon.",
+  "actions": [
+   "hop_forward",
+   "look_up"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "First squat down, after that raise your arms overhead.",
+  "actions": [
+   "crouch",
+   "arms_up"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "The sailor points to the horizon, then strides ahead.",
+  "actions": [
+   "point_ahead",
+   "walk_forward"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "the princess steps backward and hangs her head",
+  "actions": [
+   "step_back",
+   "head_down"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "He reaches out both arms after he crouches down.",
+  "actions": [
+   "crouch",
+   "arms_forward"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "After a deep bow, the samurai takes a step back.",
+  "actions": [
+   "bow",
+   "step_back"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "She raises her arms before jumping forward.",
+  "actions": [
+   "arms_up",
+   "hop_forward"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "a tired man walks forward and steps up onto a low box",
+  "actions": [
+   "walk_forward",
+   "step_up"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "The explorer points ahead, but first he looks up at the tree tops.",
+  "actions": [
+   "look_up",
+   "point_ahead"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "the actor bows to the crowd and then he looks up with a smile",
+  "actions": [
+   "bow",
+   "look_up"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "The hunter ducks down, then walks forward quietly.",
+  "actions": [
+   "crouch",
+   "walk_forward"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "He stretches out both hands in front of him to protect himself, but first he steps back in fear.",
+  "actions": [
+   "step_back",
+   "arms_forward"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "my hero jump forward one time and after he bow",
+  "actions": [
+   "hop_forward",
+   "bow"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "Prior to walking forward, the ghost holds both arms out in front.",
+  "actions": [
+   "arms_forward",
+   "walk_forward"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "the student's head drops, then he crouches on the ground",
+  "actions": [
+   "head_down",
+   "crouch"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "She steps on to the little box, then looks down nervously.",
+  "actions": [
+   "step_up",
+   "head_down"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "He takes a step back after pointing at the door ahead.",
+  "actions": [
+   "point_ahead",
+   "step_back"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "Arms up in the air, then arms straight out in front.",
+  "actions": [
+   "arms_up",
+   "arms_forward"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "The clown bows and then jumps forwrad suddenly.",
+  "actions": [
+   "bow",
+   "hop_forward"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "Point at the enemy in front of you after walking a few steps forward.",
+  "actions": [
+   "walk_forward",
+   "point_ahead"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "The girl gets up on the low box once she's looked up at the shelf.",
+  "actions": [
+   "look_up",
+   "step_up"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "The prisoner looks down, and a moment later he raises both his hands over his head.",
+  "actions": [
+   "head_down",
+   "arms_up"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "The goalkeeper stretchs both arms forward and then hops ahead.",
+  "actions": [
+   "arms_forward",
+   "hop_forward"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "Before the old man bows, he steps up onto the small stage.",
+  "actions": [
+   "step_up",
+   "bow"
+  ],
+  "kind": "two"
+ },
+ {
+  "text": "She walks forward, bows, then looks up.",
+  "actions": [
+   "walk_forward",
+   "bow",
+   "look_up"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "The knight steps back, crouches, and leaps forward.",
+  "actions": [
+   "step_back",
+   "crouch",
+   "hop_forward"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "Look up, point ahead, then start walking forward.",
+  "actions": [
+   "look_up",
+   "point_ahead",
+   "walk_forward"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "He hops forward, steps up onto the box and raises both arms like a champion.",
+  "actions": [
+   "hop_forward",
+   "step_up",
+   "arms_up"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "Before bowing, the magician walks forward and raises both arms.",
+  "actions": [
+   "walk_forward",
+   "arms_up",
+   "bow"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "After he crouches, the boy hops forward and looks up.",
+  "actions": [
+   "crouch",
+   "hop_forward",
+   "look_up"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "the girl looks down, takes a step back and then reaches out both arms",
+  "actions": [
+   "head_down",
+   "step_back",
+   "arms_forward"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "My character walks to the box in front of her, steps up on it, and points into the distance.",
+  "actions": [
+   "walk_forward",
+   "step_up",
+   "point_ahead"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "The mummy holds both arms straight out, walks forward, and finally drops its head.",
+  "actions": [
+   "arms_forward",
+   "walk_forward",
+   "head_down"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "He points ahead and then jumps forward, but before that he looks up.",
+  "actions": [
+   "look_up",
+   "point_ahead",
+   "hop_forward"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "First she raises her arms, then she bows, then she takes one step back.",
+  "actions": [
+   "arms_up",
+   "bow",
+   "step_back"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "Crouch down, stretch your arms out infront of you, then hop forward!",
+  "actions": [
+   "crouch",
+   "arms_forward",
+   "hop_forward"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "The ballerina gracefully bows after she steps up on the block and lifts both arms above her head.",
+  "actions": [
+   "step_up",
+   "arms_up",
+   "bow"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "After walking forward the detective squats down, then he points ahead.",
+  "actions": [
+   "walk_forward",
+   "crouch",
+   "point_ahead"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "He's sad: he lowers his head, crouches down, and finally looks up at the rain.",
+  "actions": [
+   "head_down",
+   "crouch",
+   "look_up"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "The soldier takes a step back and points forward after looking up.",
+  "actions": [
+   "look_up",
+   "step_back",
+   "point_ahead"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "the robot steps backwards, puts both arms up, and then walks ahead",
+  "actions": [
+   "step_back",
+   "arms_up",
+   "walk_forward"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "she bow, then she step back, then she look down",
+  "actions": [
+   "bow",
+   "step_back",
+   "head_down"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "The kid jumps ahead, reaches forward with both arms, then ducks.",
+  "actions": [
+   "hop_forward",
+   "arms_forward",
+   "crouch"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "Before stepping up onto the box, the athlete crouches and then lifts his arms up high.",
+  "actions": [
+   "crouch",
+   "arms_up",
+   "step_up"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "The priest walks forward, hangs his head for a moment, and then raises both arms to the sky.",
+  "actions": [
+   "walk_forward",
+   "head_down",
+   "arms_up"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "Before his head drops, he looks up at the giant and steps back in terror.",
+  "actions": [
+   "look_up",
+   "step_back",
+   "head_down"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "Point ahead, hop forward once, and finally step up on the low bench.",
+  "actions": [
+   "point_ahead",
+   "hop_forward",
+   "step_up"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "The waiter bows, then extends both arms forward, and at the end he takes a step back.",
+  "actions": [
+   "bow",
+   "arms_forward",
+   "step_back"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "The climber raises both arms after stepping up onto the rock and looking down.",
+  "actions": [
+   "step_up",
+   "head_down",
+   "arms_up"
+  ],
+  "kind": "three"
+ },
+ {
+  "text": "She swims across the river.",
+  "actions": null,
+  "kind": "outside"
+ },
+ {
+  "text": "The musician is playing his guitar on the street",
+  "actions": null,
+  "kind": "outside"
+ },
+ {
+  "text": "make my character do a cartwheel",
+  "actions": null,
+  "kind": "outside"
+ },
+ {
+  "text": "He sits down on a chair and reads a book.",
+  "actions": null,
+  "kind": "outside"
+ },
+ {
+  "text": "the ballerina spins around three times",
+  "actions": null,
+  "kind": "outside"
+ },
+ {
+  "text": "A boy throws the ball to his dog.",
+  "actions": null,
+  "kind": "outside"
+ },
+ {
+  "text": "The knight swings his sword at the dragon!",
+  "actions": null,
+  "kind": "outside"
+ },
+ {
+  "text": "She's sleeping on the couch.",
+  "actions": null,
+  "kind": "outside"
+ },
+ {
+  "text": "My character waves hello to the neighbour, smiling",
+  "actions": null,
+  "kind": "outside"
+ },
+ {
+  "text": "The angry man kicks the door and then claps his hands.",
+  "actions": null,
+  "kind": "outside"
+ },
+ {
+  "text": "She doesn't walk forward.",
+  "actions": null,
+  "kind": "negation"
+ },
+ {
+  "text": "Don't jump forward.",
+  "actions": null,
+  "kind": "negation"
+ },
+ {
+  "text": "The knight never bows to the king.",
+  "actions": null,
+  "kind": "negation"
+ },
+ {
+  "text": "He walks forward but does not crouch.",
+  "actions": null,
+  "kind": "negation"
+ },
+ {
+  "text": "my character isn't raising his arms",
+  "actions": null,
+  "kind": "negation"
+ },
+ {
+  "text": "Look up without stepping back.",
+  "actions": null,
+  "kind": "negation"
+ },
+ {
+  "text": "She walks forward, crouches, hops ahead, and then raises both arms.",
+  "actions": null,
+  "kind": "too_many"
+ },
+ {
+  "text": "Step back, look up, point ahead, then walk forward and bow.",
+  "actions": null,
+  "kind": "too_many"
+ },
+ {
+  "text": "the hero steps up on the box, looks down, reaches out both arms and then jumps forward",
+  "actions": null,
+  "kind": "too_many"
+ },
+ {
+  "text": "He bows, takes a step back, lowers his head, and finally crouches down in the corner.",
+  "actions": null,
+  "kind": "too_many"
+ },
+ {
+  "text": "After walking forward and looking up, the girl raises her arms, bows, and steps back.",
+  "actions": null,
+  "kind": "too_many"
+ },
+ {
+  "text": "Kız ileri doğru yürüyor ve sonra eğiliyor.",
+  "actions": null,
+  "kind": "other_language"
+ },
+ {
+  "text": "El caballero salta hacia adelante y mira hacia arriba.",
+  "actions": null,
+  "kind": "other_language"
+ },
+ {
+  "text": "Der Junge geht einen Schritt zurück und hebt beide Arme.",
+  "actions": null,
+  "kind": "other_language"
+ },
+ {
+  "text": "asdkjh qwoei zxmnb lkj",
+  "actions": null,
+  "kind": "other_language"
+ },
+ {
+  "text": "blorp fnargle the wibbit snoz",
+  "actions": null,
+  "kind": "other_language"
+ },
+ {
+  "text": "She has long red hair and a blue coat.",
+  "actions": null,
+  "kind": "no_motion"
+ },
+ {
+  "text": "The knight is very brave and a bit lonely.",
+  "actions": null,
+  "kind": "no_motion"
+ },
+ {
+  "text": "a tall man with a beard, wearing glasses",
+  "actions": null,
+  "kind": "no_motion"
+ },
+ {
+  "text": "It's a sad, rainy evening in the city.",
+  "actions": null,
+  "kind": "no_motion"
+ }
+]

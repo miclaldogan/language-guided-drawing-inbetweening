@@ -1,0 +1,206 @@
+{
+ "before (keyword rules)": {
+  "development": {
+   "order read exactly": {
+    "right": 28,
+    "of": 44,
+    "share": 0.636
+   },
+   "order read exactly, plans the system supports": {
+    "right": 25,
+    "of": 38,
+    "share": 0.658
+   },
+   "wrong plan shown to the user": 9,
+   "refused when it should": {
+    "right": 13,
+    "of": 14,
+    "share": 0.929
+   },
+   "by number of motions": {
+    "one": {
+     "right": 9,
+     "of": 12,
+     "share": 0.75
+    },
+    "three": {
+     "right": 7,
+     "of": 12,
+     "share": 0.583
+    },
+    "two": {
+     "right": 12,
+     "of": 20,
+     "share": 0.6
+    }
+   }
+  },
+  "test": {
+   "order read exactly": {
+    "right": 34,
+    "of": 46,
+    "share": 0.739
+   },
+   "order read exactly, plans the system supports": {
+    "right": 29,
+    "of": 41,
+    "share": 0.707
+   },
+   "wrong plan shown to the user": 9,
+   "refused when it should": {
+    "right": 16,
+    "of": 16,
+    "share": 1.0
+   },
+   "by number of motions": {
+    "one": {
+     "right": 11,
+     "of": 13,
+     "share": 0.846
+    },
+    "three": {
+     "right": 9,
+     "of": 13,
+     "share": 0.692
+    },
+    "two": {
+     "right": 14,
+     "of": 20,
+     "share": 0.7
+    }
+   }
+  },
+  "catalog": {
+   "order read exactly": {
+    "right": 21,
+    "of": 60,
+    "share": 0.35
+   },
+   "order read exactly, plans the system supports": {
+    "right": 21,
+    "of": 60,
+    "share": 0.35
+   },
+   "wrong plan shown to the user": 20,
+   "refused when it should": {
+    "right": 0,
+    "of": 0,
+    "share": null
+   },
+   "by number of motions": {
+    "two": {
+     "right": 20,
+     "of": 54,
+     "share": 0.37
+    },
+    "three": {
+     "right": 1,
+     "of": 6,
+     "share": 0.167
+    }
+   }
+  }
+ },
+ "after": {
+  "development": {
+   "order read exactly": {
+    "right": 44,
+    "of": 44,
+    "share": 1.0
+   },
+   "order read exactly, plans the system supports": {
+    "right": 38,
+    "of": 38,
+    "share": 1.0
+   },
+   "wrong plan shown to the user": 0,
+   "refused when it should": {
+    "right": 13,
+    "of": 14,
+    "share": 0.929
+   },
+   "by number of motions": {
+    "one": {
+     "right": 12,
+     "of": 12,
+     "share": 1.0
+    },
+    "three": {
+     "right": 12,
+     "of": 12,
+     "share": 1.0
+    },
+    "two": {
+     "right": 20,
+     "of": 20,
+     "share": 1.0
+    }
+   }
+  },
+  "test": {
+   "order read exactly": {
+    "right": 45,
+    "of": 46,
+    "share": 0.978
+   },
+   "order read exactly, plans the system supports": {
+    "right": 40,
+    "of": 41,
+    "share": 0.976
+   },
+   "wrong plan shown to the user": 1,
+   "refused when it should": {
+    "right": 16,
+    "of": 16,
+    "share": 1.0
+   },
+   "by number of motions": {
+    "one": {
+     "right": 13,
+     "of": 13,
+     "share": 1.0
+    },
+    "three": {
+     "right": 12,
+     "of": 13,
+     "share": 0.923
+    },
+    "two": {
+     "right": 20,
+     "of": 20,
+     "share": 1.0
+    }
+   }
+  },
+  "catalog": {
+   "order read exactly": {
+    "right": 59,
+    "of": 60,
+    "share": 0.983
+   },
+   "order read exactly, plans the system supports": {
+    "right": 59,
+    "of": 60,
+    "share": 0.983
+   },
+   "wrong plan shown to the user": 1,
+   "refused when it should": {
+    "right": 0,
+    "of": 0,
+    "share": null
+   },
+   "by number of motions": {
+    "two": {
+     "right": 54,
+     "of": 54,
+     "share": 1.0
+    },
+    "three": {
+     "right": 5,
+     "of": 6,
+     "share": 0.833
+    }
+   }
+  }
+ }
+}
