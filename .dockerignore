@@ -6,3 +6,8 @@
 !app/backend/cue_api
 !docs/architecture/database-and-diagrams-v2/database/migrations
 **/__pycache__
+!app/gpu/*.py
+!app/frontend
+app/frontend/node_modules
+app/frontend/dist
+!deploy/Caddyfile

@@ -15,6 +15,7 @@ services:
       CUE_MIGRATOR_PASSWORD: ${CUE_MIGRATOR_PASSWORD:?set CUE_MIGRATOR_PASSWORD}
       CUE_API_PASSWORD: ${CUE_API_PASSWORD:?set CUE_API_PASSWORD}
       CUE_WORKER_PASSWORD: ${CUE_WORKER_PASSWORD:?set CUE_WORKER_PASSWORD}
+      CUE_MAINTENANCE_PASSWORD: ${CUE_MAINTENANCE_PASSWORD:-}
     volumes:
       - db-data:/var/lib/postgresql
       - ./dev/01_roles.sh:/docker-entrypoint-initdb.d/01_roles.sh:ro

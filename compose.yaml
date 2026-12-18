@@ -1,0 +1,128 @@
+# The whole system: PostgreSQL, migrations, API, generation worker, housekeeping and the web
+# studio over HTTPS. Use deploy/up.sh, which creates the secrets first; details in deploy/README.md.
+name: cue
+
+x-app: &app
+  image: cue-app
+  build: &app-build
+    context: .
+    dockerfile: app/backend/Dockerfile
+    network: host  # only while building: some hosts have no DNS on the bridge network
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging: &logging
+    driver: json-file
+    options: {max-size: "10m", max-file: "5"}
+
+x-settings: &settings
+  CUE_MEDIA_ROOT: /var/lib/cue/media
+  CUE_MAIL_OUTBOX: /var/lib/cue/outbox
+  CUE_SECRET_KEY: ${CUE_SECRET_KEY:?run deploy/up.sh}
+  CUE_WEB_BASE_URL: ${CUE_PUBLIC_URL:?run deploy/up.sh}
+  CUE_ALLOWED_ORIGINS: '["${CUE_PUBLIC_URL}"]'
+  CUE_COOKIE_SECURE: "true"
+  CUE_TRUST_PROXY: "true"
+  CUE_SMTP_HOST: ${CUE_SMTP_HOST:-}
+  CUE_SMTP_PORT: ${CUE_SMTP_PORT:-587}
+  CUE_SMTP_USER: ${CUE_SMTP_USER:-}
+  CUE_SMTP_PASSWORD: ${CUE_SMTP_PASSWORD:-}
+  CUE_MAIL_FROM: ${CUE_MAIL_FROM:-Cue <no-reply@localhost>}
+
+services:
+  db:
+    image: postgres:18@sha256:edb0c08dc33befd0262ab3b5cf1c4f3f8cfd8b09e88c05b45adee29d6761ddb6
+    restart: unless-stopped
+    shm_size: 128m
+    environment:
+      POSTGRES_DB: cue
+      POSTGRES_PASSWORD: ${CUE_POSTGRES_PASSWORD:?run deploy/up.sh}
+      CUE_MIGRATOR_PASSWORD: ${CUE_MIGRATOR_PASSWORD:?run deploy/up.sh}
+      CUE_API_PASSWORD: ${CUE_API_PASSWORD:?run deploy/up.sh}
+      CUE_WORKER_PASSWORD: ${CUE_WORKER_PASSWORD:?run deploy/up.sh}
+      CUE_MAINTENANCE_PASSWORD: ${CUE_MAINTENANCE_PASSWORD:?run deploy/up.sh}
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./app/backend/dev/01_roles.sh:/docker-entrypoint-initdb.d/01_roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d cue"]
+      interval: 2s
+      timeout: 2s
+      retries: 60
+    logging: *logging
+
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["sh", "-c", "python -m cue_api.migrate up && python -m cue_api.worker register"]
+    environment:
+      CUE_MIGRATION_DATABASE_URL: postgresql://cue_migrator:${CUE_MIGRATOR_PASSWORD}@db:5432/cue
+    depends_on:
+      db: {condition: service_healthy}
+
+  api:
+    <<: *app
+    environment:
+      <<: *settings
+      CUE_DATABASE_URL: postgresql://cue_api_login:${CUE_API_PASSWORD}@db:5432/cue
+      CUE_GOOGLE_CLIENT_ID: ${CUE_GOOGLE_CLIENT_ID:-}
+      CUE_GOOGLE_CLIENT_SECRET: ${CUE_GOOGLE_CLIENT_SECRET:-}
+      CUE_GITHUB_CLIENT_ID: ${CUE_GITHUB_CLIENT_ID:-}
+      CUE_GITHUB_CLIENT_SECRET: ${CUE_GITHUB_CLIENT_SECRET:-}
+      CUE_TWILIO_ACCOUNT_SID: ${CUE_TWILIO_ACCOUNT_SID:-}
+      CUE_TWILIO_AUTH_TOKEN: ${CUE_TWILIO_AUTH_TOKEN:-}
+      CUE_TWILIO_FROM: ${CUE_TWILIO_FROM:-}
+    volumes: &data
+      - media:/var/lib/cue/media
+      - outbox:/var/lib/cue/outbox
+    depends_on: &ready
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "cue_api.worker", "run"]
+    environment:
+      <<: *settings
+      CUE_WORKER_DATABASE_URL: postgresql://cue_worker_login:${CUE_WORKER_PASSWORD}@db:5432/cue
+      CUE_GPU_URL: ${CUE_GPU_URL:-}
+      CUE_GPU_TOKEN: ${CUE_GPU_TOKEN:-}
+    volumes: *data
+    depends_on: *ready
+
+  maintenance:
+    <<: *app
+    command: ["python", "-m", "cue_api.maintenance", "run"]
+    environment:
+      <<: *settings
+      CUE_MAINTENANCE_DATABASE_URL: postgresql://cue_maintenance_login:${CUE_MAINTENANCE_PASSWORD}@db:5432/cue
+    volumes: *data
+    depends_on: *ready
+
+  web:
+    image: cue-web
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.web
+      network: host
+    restart: unless-stopped
+    environment:
+      CUE_SITE_ADDRESS: ${CUE_SITE_ADDRESS:-localhost}
+    ports:
+      - "${CUE_HTTP_PORT:-8080}:80"
+      - "${CUE_HTTPS_PORT:-8443}:443"
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      api: {condition: service_healthy}
+    logging: *logging
+
+volumes:
+  db-data:
+  media:
+  outbox:
+  caddy-data:

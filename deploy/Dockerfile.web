@@ -1,0 +1,12 @@
+# The studio as static files behind Caddy, which also ends HTTPS and forwards /api.
+# Build from the repository root:  docker build -f deploy/Dockerfile.web -t cue-web .
+FROM node:24-alpine AS build
+WORKDIR /web
+COPY app/frontend/package.json app/frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY app/frontend ./
+RUN npm run build
+
+FROM caddy:2-alpine
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /web/dist /srv
