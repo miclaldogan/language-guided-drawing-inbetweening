@@ -10,7 +10,7 @@ from psycopg import errors as pg_errors
 
 from .. import queries
 from ..config import Settings
-from ..deps import ConnDep, RecentUserDep, SettingsDep, UserDep
+from ..deps import ConnDep, RecentUserDep, SettingsDep, UserDep, client_ip
 from ..errors import ApiError
 from ..limits import limit, limit_login
 from ..mailer import deliver, send_mail
@@ -104,7 +104,7 @@ def register(
 ):  # fmt: skip
     email = valid_email(body.email)
     check_password(body.password, settings)
-    limit(conn, "register", request.client.host if request.client else "", 60, 3600)
+    limit(conn, "register", client_ip(request), 60, 3600)
     try:
         user = conn.execute(
             queries.INSERT_USER, (email, hash_password(body.password), body.display_name)
@@ -341,7 +341,7 @@ def forgot_password(
 ) -> dict[str, str]:  # fmt: skip
     """Send a reset link. The answer is the same whether or not the account exists."""
     email = valid_email(body.email)
-    limit(conn, "forgot", request.client.host if request.client else "", 60, 3600)
+    limit(conn, "forgot", client_ip(request), 60, 3600)
     user = conn.execute(queries.USER_BY_EMAIL, (email,)).fetchone()
     if user:
         cooldown = settings.reset_cooldown_seconds

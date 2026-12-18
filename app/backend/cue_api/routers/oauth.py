@@ -20,7 +20,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from psycopg import errors as pg_errors
 
 from ..config import Settings
-from ..deps import ConnDep, SettingsDep, UserDep, VerifiedUserDep
+from ..deps import ConnDep, SettingsDep, UserDep, VerifiedUserDep, client_ip
 from ..errors import ApiError
 from ..limits import limit
 from ..mailer import deliver, send_mail
@@ -93,7 +93,7 @@ def _start(provider, conn, settings, link_user=None) -> RedirectResponse:
 
 @router.get("/oauth/{provider}/start")
 def start(provider: Provider, request: Request, conn: ConnDep, settings: SettingsDep):
-    limit(conn, "oauth", request.client.host if request.client else "", 120, 3600)
+    limit(conn, "oauth", client_ip(request), 120, 3600)
     return _start(provider, conn, settings)
 
 

@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
+import psycopg
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+
+log = logging.getLogger("cue.http")
 
 
 class ApiError(Exception):
@@ -62,3 +66,24 @@ def install_error_handlers(app: FastAPI) -> None:
     async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
         code = _STATUS_CODES.get(exc.status_code, "error")
         return JSONResponse(_body(code, str(exc.detail)), status_code=exc.status_code)
+
+    @app.exception_handler(psycopg.DataError)
+    async def _data(_: Request, exc: psycopg.DataError) -> JSONResponse:
+        # A value the schema types let through and the database cannot store, e.g. a NUL character.
+        return JSONResponse(_body("invalid_request", "The request is not valid."), status_code=422)
+
+    @app.exception_handler(psycopg.OperationalError)  # includes the pool's PoolTimeout
+    async def _database_away(_: Request, exc: psycopg.OperationalError) -> JSONResponse:
+        log.error("database unavailable: %s", type(exc).__name__)
+        return JSONResponse(
+            _body("unavailable", "Cue is busy or restarting. Try again in a moment."),
+            status_code=503,
+            headers={"Retry-After": "5"},
+        )
+
+    @app.exception_handler(Exception)
+    async def _unexpected(_: Request, exc: Exception) -> JSONResponse:
+        # The traceback is still logged by the server; the visitor gets the usual shape.
+        return JSONResponse(
+            _body("internal_error", "Something went wrong on our side."), status_code=500
+        )

@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from language_guided_drawing_inbetweening.plan import MotionPlan
 
@@ -17,6 +17,14 @@ StyleId = Literal["real", "sketch", "ink", "watercolour", "gouache", "cartoon"]
 
 class _Body(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _no_nul(cls, value):
+        """PostgreSQL text cannot hold NUL; refuse it here instead of failing on the write."""
+        if isinstance(value, str) and "\x00" in value:
+            raise ValueError("The text contains a character that cannot be stored.")
+        return value
 
 
 class ErrorDetail(BaseModel):
