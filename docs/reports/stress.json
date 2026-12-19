@@ -1,0 +1,79 @@
+{
+ "users": 40,
+ "phases": {
+  "sign-up": {
+   "requests": 40,
+   "per_second": 29.2,
+   "ms_p50": 462.3,
+   "ms_p95": 745.2,
+   "ms_p99": 746.0,
+   "ms_max": 746.0,
+   "answers": {
+    "201": 40
+   }
+  },
+  "upload": {
+   "requests": 40,
+   "per_second": null,
+   "ms_p50": 214.5,
+   "ms_p95": 275.4,
+   "ms_p99": 276.6,
+   "ms_max": 276.6,
+   "answers": {
+    "201": 160
+   }
+  },
+  "read": {
+   "requests": 5391,
+   "per_second": 357.5,
+   "ms_p50": 103.5,
+   "ms_p95": 183.8,
+   "ms_p99": 216.3,
+   "ms_max": 265.2,
+   "answers": {
+    "200": 5391
+   }
+  },
+  "submit": {
+   "requests": 160,
+   "per_second": 291.9,
+   "ms_p50": 139.2,
+   "ms_p95": 177.6,
+   "ms_p99": 184.4,
+   "ms_max": 187.0,
+   "answers": {
+    "202": 160
+   }
+  },
+  "read during burst": {
+   "requests": 1565,
+   "per_second": 313.0,
+   "ms_p50": 5.0,
+   "ms_p95": 11.5,
+   "ms_p99": 28.4,
+   "ms_max": 155.8,
+   "answers": {
+    "200": 1565
+   }
+  },
+  "generation": {
+   "jobs": 80,
+   "seconds_to_drain": 19.8,
+   "jobs_per_minute": 242.2,
+   "median_seconds_per_job": 0.231
+  }
+ },
+ "checks": {
+  "jobs created": 80,
+  "one job per idempotency key": true,
+  "job states": {
+   "done": 80
+  },
+  "all jobs done": true,
+  "neighbour's job answers 404": true,
+  "credits spent once per job": true,
+  "no credits answers 402": true,
+  "guessing answers 429": true,
+  "server errors or dropped connections": 0
+ }
+}
