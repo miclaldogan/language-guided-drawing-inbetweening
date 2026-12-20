@@ -12,9 +12,9 @@ export function CreditBadge({ cost }: { cost?: number }) {
   usePoll(true, () => void refreshCredits(), 30_000)
   const low = n !== null && n < (cost ?? 10)
   return (
-    <Link className={`credits${low ? " is-low" : ""}`} to="/app/credits" aria-label={n === null ? "Credits" : `${n} credits left. Open credits`} title="Credits left">
+    <Link className={`credits${low ? " is-low" : ""}`} to="/app/credits" aria-label={n === null ? "Credits" : `${n.toLocaleString("en")} credits left. Open credits`} title="Credits left">
       <Coins aria-hidden="true" />
-      <b>{n === null ? "–" : n.toLocaleString("en")}</b>
+      <b>{n === null ? "–" : n.toLocaleString("en")}</b>{" "}
       <span>credits</span>
     </Link>
   )

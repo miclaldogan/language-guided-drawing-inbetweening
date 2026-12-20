@@ -368,7 +368,7 @@ a { text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
 .auth__box h1 { font-size: var(--fs-title); font-weight: 600; letter-spacing: -0.015em; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--raised); border-radius: 8px; padding: 3px; position: relative; }
 .seg button { height: 34px; border: 0; background: none; border-radius: 6px; cursor: pointer; position: relative; z-index: 1; color: var(--muted); font-weight: 500; transition: color 160ms ease; }
-.seg button[aria-selected="true"] { color: var(--text); }
+.seg button:is([aria-selected="true"], [aria-current="page"]) { color: var(--text); }
 .seg__thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); background: #fff; border-radius: 6px; border: 1px solid var(--border); transition: transform 220ms var(--ease-out); }
 .seg[data-tab="create"] .seg__thumb { transform: translateX(100%); }
 .pw { position: relative; }

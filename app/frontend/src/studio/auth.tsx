@@ -177,8 +177,8 @@ export function Enter({ create }: { create: boolean }) {
         {SHOWCASE ? <div className="alert alert--neu" role="note"><span><strong>This is a showcase of Cue.</strong> Log in with the demo account you were given to see the examples.</span></div> : (
           <nav className="seg" aria-label="Account" data-tab={create ? "create" : "login"}>
             <span className="seg__thumb" aria-hidden="true" />
-            <button type="button" aria-selected={!create} aria-current={!create ? "page" : undefined} onClick={() => navigate("/login", { state: { from }, replace: true })}>Log in</button>
-            <button type="button" aria-selected={create} aria-current={create ? "page" : undefined} onClick={() => navigate("/register", { state: { from }, replace: true })}>Create account</button>
+            <button type="button" aria-current={!create ? "page" : undefined} onClick={() => navigate("/login", { state: { from }, replace: true })}>Log in</button>
+            <button type="button" aria-current={create ? "page" : undefined} onClick={() => navigate("/register", { state: { from }, replace: true })}>Create account</button>
           </nav>
         )}
         {problem && !error && <div className="alert alert--neg" role="alert"><strong>{problem}</strong></div>}

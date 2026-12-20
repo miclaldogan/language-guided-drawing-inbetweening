@@ -123,7 +123,7 @@
   .screen video { background: #000; object-fit: contain; }
   .seg { display: inline-flex; padding: 3px; border-radius: 9px; background: #e2dbe0; margin-right: 6px; }
   .seg button { height: 30px; padding: 0 12px; border: 0; border-radius: 7px; background: none; color: var(--muted); font-size: 13px; cursor: pointer; }
-  .seg button[aria-selected="true"] { background: #fff; color: var(--text); font-weight: 500; box-shadow: 0 1px 2px rgba(21, 17, 26, 0.12); }
+  .seg button:is([aria-selected="true"], [aria-current="page"]) { background: #fff; color: var(--text); font-weight: 500; box-shadow: 0 1px 2px rgba(21, 17, 26, 0.12); }
   .acc { display: grid; grid-template-columns: 200px minmax(0, 640px); gap: 40px; align-items: start; }
   .acc__nav { display: grid; gap: 2px; position: sticky; top: 0; }
   .acc__nav a { padding: 8px 10px; border-radius: 8px; text-decoration: none; color: var(--muted); }
@@ -208,4 +208,17 @@ html[data-calm] .studio *, html[data-calm] .studio { animation-duration: 0.01ms 
   .stylize__drop { aspect-ratio: 4 / 3; overflow: hidden; margin-bottom: 8px; }
   .stylize__drop img { width: 100%; height: 100%; object-fit: contain; }
   @media (max-width: 860px) { .stylize { grid-template-columns: 1fr; } .plan-card { flex-direction: column; align-items: flex-start; } }
+
+  .auth__box .seg { display: grid; margin-right: 0; }
+  .auth__box .seg button { background: none; box-shadow: none; }
+  /* Targets (NFR-10): never under 24 px, at least 40 px where a finger points. */
+  button.textlink, .sec a, .auth__row a, .crumbs a { display: inline-flex; align-items: center; min-height: 24px; }
+  @media (pointer: coarse), (max-width: 860px) {
+    button:not(.scrubber button), a.btn, nav a, .brand, .credits, .sec a, .auth__row a, .crumbs a, select,
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]) { min-height: 40px; min-width: 40px; }
+    nav a, .auth__row a, .crumbs a, .brand { display: inline-flex; align-items: center; }
+    /* Two rows of eight: sixteen in one row would be 15 px wide on a phone. */
+    .scrubber { grid-template-columns: repeat(8, 1fr); gap: 6px; }
+    .scrubber button { height: 40px; }
+  }
 }

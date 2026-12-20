@@ -15,10 +15,10 @@ export function Header() {
         </a>
         <div className="flex items-center gap-1 rounded-full bg-night-2/95 p-1 ring-1 ring-chalk/10">
           {[["#how", "How it works"], ["#try", "Try free"], ["#pricing", "Pricing"]].map(([href, label]) => (
-            <a key={href} href={href} className="hidden rounded-full px-4 py-2 text-sm text-chalk/80 transition-colors hover:bg-chalk/10 hover:text-chalk sm:block">{label}</a>
+            <a key={href} href={href} className="hidden h-10 items-center rounded-full px-4 text-sm text-chalk/80 transition-colors hover:bg-chalk/10 hover:text-chalk sm:inline-flex">{label}</a>
           ))}
-          <a href={at("/login")} className="rounded-full px-4 py-2 text-sm text-chalk/80 transition-colors hover:bg-chalk/10 hover:text-chalk">Sign in</a>
-          <a href={at("/register")} className="inline-flex items-center gap-1 rounded-full bg-chalk px-4 py-2 text-sm font-semibold text-ink transition-transform duration-150 active:scale-[0.97]">
+          <a href={at("/login")} className="inline-flex h-10 items-center rounded-full px-4 text-sm text-chalk/80 transition-colors hover:bg-chalk/10 hover:text-chalk">Sign in</a>
+          <a href={at("/register")} className="inline-flex items-center h-10 gap-1 rounded-full bg-chalk px-4 text-sm font-semibold text-ink transition-transform duration-150 active:scale-[0.97]">
             Start free <ArrowUpRight className="size-3.5" />
           </a>
         </div>

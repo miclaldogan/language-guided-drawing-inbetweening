@@ -67,7 +67,7 @@ export function Hero() {
         </h1>
         <p className="mt-7 max-w-[46ch] text-[clamp(1.1rem,1rem+0.45vw,1.4rem)] leading-snug text-chalk/80">
           Put down the first and the last picture, say what happens in between, choose a style.
-          Cue draws every frame in the middle, in the order you wrote.
+          Cue reads the order you wrote and draws the frames in the middle.
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <a href="#try" className="group inline-flex h-12 items-center gap-2 rounded-full bg-pink px-6 font-semibold text-[#160a10] transition-transform duration-150 ease-out active:scale-[0.97]">
@@ -113,13 +113,13 @@ export function HowItWorks() {
         <Rise><h2 id="how-title" className={`${H2} max-w-[16ch]`}>From two frames to a moving shot, in four steps.</h2></Rise>
         <ol className="mt-14 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
           {STEPS.map(([t, d], k) => (
-            <Rise key={t} delay={k * 0.06}>
-              <li className="h-full rounded-2xl bg-white/70 p-6 ring-1 ring-ink/10">
+            <li key={t}><Rise delay={k * 0.06} className="h-full">
+              <div className="h-full rounded-2xl bg-white/70 p-6 ring-1 ring-ink/10">
                 <span className="font-heading text-5xl font-[700] tracking-[-0.05em] text-pink tabular-nums">{k + 1}</span>
                 <h3 className="mt-4 text-xl font-semibold tracking-[-0.01em]">{t}</h3>
                 <p className="mt-2 leading-relaxed text-ink/70">{d}</p>
-              </li>
-            </Rise>
+              </div>
+            </Rise></li>
           ))}
         </ol>
       </div>
@@ -190,7 +190,7 @@ export function SameEnds() {
               </div>
             </div>
           </div>
-          <p className="mt-3 text-sm text-chalk/45">An illustration of the plan. The model that follows it is still in training; today the studio draws the frames with a simpler method.</p>
+          <p className="mt-3 text-sm text-chalk/45">An illustration of the plan. A model that follows it is still research; today the studio draws the frames with a simpler method.</p>
         </Rise>
       </div>
     </section>
@@ -370,7 +370,7 @@ const FAQ = [
   ["Which languages can I write in?", "English today. Turkish is next. Keep it to up to three motions in order, like “first she waves, then she sits down”."],
   ["What happens to my pictures?", "The free try is not stored. Pictures in your account stay private to you until you delete them; deleted items leave the trash after 30 days."],
   ["Can I use the results commercially?", "Yes, with a monthly plan, as long as you have the right to use the pictures you uploaded. Don’t upload people without their permission."],
-  ["Is the model finished?", "No. The language plan and the styles work now; the video model that follows the plan is being trained on our own consented recordings. The plan gets better as it does."],
+  ["Is the model finished?", "No. The language plan and the styles work now; a video model that follows the plan is still research, so today the order in your sentence is saved but does not change the frames."],
 ] as const
 
 export function Questions() {

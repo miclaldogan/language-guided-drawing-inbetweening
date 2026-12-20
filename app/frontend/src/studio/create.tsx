@@ -133,7 +133,7 @@ export function Create({ owner }: { owner: string }) {
             </div>
             <div className="panel__group"><h2>Try</h2><div className="chips">{EXAMPLES.map((x) => <button key={x} className="chip" type="button" onClick={() => setDraft({ ...draft, text: x })}>{x}</button>)}</div></div>
             {!alone && plan && plan.events.length > 0 && !stale && !refused && (
-              <label className="approve panel__group"><input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} /><span><b>This is the order I mean</b><span className="help">Generation uses the plan, not the sentence.</span></span></label>
+              <label className="approve panel__group"><input type="checkbox" checked={approved} onChange={(e) => setApproved(e.target.checked)} /><span><b>This is the order I mean</b><span className="help">Saved with the animation. Today’s model doesn’t follow the order yet.</span></span></label>
             )}
           </aside>
           <main className="canvas" id="main">
