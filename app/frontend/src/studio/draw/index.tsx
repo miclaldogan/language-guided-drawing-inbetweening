@@ -111,7 +111,7 @@ function Room({ id }: { id: string }) {
       s.settle()
       const revision = s.revision
       try {
-        const p = await api.saveProject(id, base ?? projectRef.current!.version, s.w, s.h, await toProject(s), await preview(s))
+        const p = await api.saveProject(id, base ?? projectRef.current!.version, s.w, s.h, ...await Promise.all([toProject(s), preview(s)]))
         setProject(p); projectRef.current = p; setSaved(revision)
         if (s.revision === revision) await dropDraft(draftKey)
         return true
@@ -206,9 +206,9 @@ function Room({ id }: { id: string }) {
         <div className="ds__acts">
           <button className="btn btn--ghost btn--icon" type="button" aria-label="Undo" title="Undo (Ctrl Z)" disabled={!s.history.canUndo && !s.floating} onClick={() => s.undo()}><Undo2 /></button>
           <button className="btn btn--ghost btn--icon" type="button" aria-label="Redo" title="Redo (Ctrl Shift Z)" disabled={!s.history.canRedo} onClick={() => s.redo()}><Redo2 /></button>
-          <button className="btn btn--ghost" type="button" onClick={() => setMenu("export")}><Download /><span>File</span></button>
-          <button className="btn" type="button" disabled={!!busy} onClick={() => save()}><Save /><span>Save</span></button>
-          <button className="btn btn--primary" type="button" disabled={!!busy} onClick={() => (slot ? use(slot) : setMenu("use"))}>{slot === "end_drawing" ? "Use as end" : slot ? "Use as start" : "Use in animation"}</button>
+          <button className="btn btn--ghost" type="button" aria-label="File" onClick={() => setMenu("export")}><Download /><span>File</span></button>
+          <button className="btn" type="button" aria-label="Save" disabled={!!busy} onClick={() => save()}><Save /><span>Save</span></button>
+          <button className="btn btn--primary" type="button" disabled={!!busy} onClick={() => (slot ? use(slot) : setMenu("use"))}>{slot === "end_drawing" ? "Use as end" : slot ? "Use as start" : <>Use<span>in animation</span></>}</button>
         </div>
       </header>
       <aside className="ds__tools" aria-label="Drawing tools"><div role="toolbar" aria-label="Tools" aria-orientation="vertical">
@@ -264,7 +264,7 @@ function Room({ id }: { id: string }) {
         <Dialog title="This drawing was saved somewhere else" onClose={() => setConflict(false)}>
           <p>A newer version exists. Nothing is lost: earlier versions stay available.</p>
           <div className="ds__menu">
-            <button className="btn" type="button" onClick={async () => { try { const p = await api.createProject(`${project.title} (copy)`.slice(0, 120), s.w, s.h); await api.saveProject(p.id, 0, s.w, s.h, await toProject(s), await preview(s)); await dropDraft(draftKey); setSaved(s.revision); savedRef.current = s.revision; navigate(`/app/draw/${p.id}`) } catch (e) { toast(message(e)) } }}>Save mine as a copy</button>
+            <button className="btn" type="button" onClick={async () => { try { const p = await api.createProject(`${project.title} (copy)`.slice(0, 120), s.w, s.h); await api.saveProject(p.id, 0, s.w, s.h, ...await Promise.all([toProject(s), preview(s)])); await dropDraft(draftKey); setSaved(s.revision); savedRef.current = s.revision; navigate(`/app/draw/${p.id}`) } catch (e) { toast(message(e)) } }}>Save mine as a copy</button>
             <button className="btn" type="button" onClick={async () => { try { setConflict(false); await save((await api.project(id)).version) } catch (e) { toast(message(e)) } }}>Save mine as the newest version</button>
             <button className="btn btn--danger" type="button" onClick={async () => { try { const p = await api.project(id); s.open(await fromProject(await api.projectFile(id))); await dropDraft(draftKey); setProject(p); setSaved(s.revision); setConflict(false) } catch (e) { toast(message(e)) } }}>Drop mine and open the other</button>
           </div>

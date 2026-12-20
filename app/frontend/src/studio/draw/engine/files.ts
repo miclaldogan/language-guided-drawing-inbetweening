@@ -3,13 +3,16 @@ import { BLENDS, newLayer, props, type Layer, type Studio } from "./studio.ts"
 import { unzip, zip, type Entry } from "./zip.ts"
 
 const bytes = async (b: Blob) => new Uint8Array(await b.arrayBuffer())
+/* All pictures at once: Chrome puts every single encoding off by up to a second, so one after the
+   other a drawing of five layers took 13 s. It also takes them in the same instant. */
+const pictures = (list: [string, HTMLCanvasElement][]): Promise<Entry[]> => Promise.all(list.map(async ([name, c]) => ({ name, data: await bytes(await png(c)) })))
 const text = (s: string) => new TextEncoder().encode(s)
 
 export async function toProject(s: Studio): Promise<Blob> {
   s.settle()
   const layers = s.layers.map((l) => ({ id: l.id, ...props(l) }))
   const entries: Entry[] = [{ name: "project.json", data: text(JSON.stringify({ format: 1, w: s.w, h: s.h, active: s.active, layers })) }]
-  for (const l of s.layers) entries.push({ name: `layers/${l.id}.png`, data: await bytes(await png(l.canvas)) })
+  entries.push(...await pictures(s.layers.map((l) => [`layers/${l.id}.png`, l.canvas])))
   return new Blob([zip(entries)], { type: "application/zip" })
 }
 export async function fromProject(blob: Blob) {
@@ -49,8 +52,7 @@ export async function toOra(s: Studio): Promise<Blob> {
     { name: "mimetype", data: text("image/openraster") },
     { name: "stack.xml", data: text(`<?xml version="1.0" encoding="UTF-8"?><image version="0.0.3" w="${s.w}" h="${s.h}"><stack>${rows.join("")}</stack></image>`) },
   ]
-  for (let i = 0; i < s.layers.length; i++) entries.push({ name: `data/layer${i}.png`, data: await bytes(await png(s.layers[i].canvas)) })
-  entries.push({ name: "mergedimage.png", data: await bytes(await png(merged)) }, { name: "Thumbnails/thumbnail.png", data: await bytes(await png(small.canvas)) })
+  entries.push(...await pictures([...s.layers.map((l, i): [string, HTMLCanvasElement] => [`data/layer${i}.png`, l.canvas]), ["mergedimage.png", merged], ["Thumbnails/thumbnail.png", small.canvas]]))
   return new Blob([zip(entries)], { type: "image/openraster" })
 }
 
