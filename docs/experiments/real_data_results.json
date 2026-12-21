@@ -1,0 +1,156 @@
+{
+ "stage one, plan to pose": {
+  "train_windows": 355,
+  "test_windows": 191,
+  "seeds": 3,
+  "results": {
+   "recording itself": {
+    "timing": 0.1592
+   },
+   "linear": {
+    "joint": 0.2712,
+    "timing": 0.1665,
+    "control": [
+     0.0,
+     9
+    ]
+   },
+   "endpoints": {
+    "joint": [
+     0.3335,
+     0.0058
+    ],
+    "timing": [
+     0.1749,
+     0.001
+    ],
+    "control_frames": [
+     0.19,
+     0.19
+    ]
+   },
+   "shuffled": {
+    "joint": [
+     0.3326,
+     0.0045
+    ],
+    "timing": [
+     0.1713,
+     0.0027
+    ],
+    "control_frames": [
+     0.0,
+     0.17
+    ]
+   },
+   "plan": {
+    "joint": [
+     0.3354,
+     0.005
+    ],
+    "timing": [
+     0.1661,
+     0.0011
+    ],
+    "control_frames": [
+     1.98,
+     0.3
+    ]
+   },
+   "plan, given no plan": {
+    "joint": 0.329,
+    "timing": 0.1778
+   },
+   "plan (100STYLE init)": {
+    "joint": [
+     0.3245,
+     0.0005
+    ],
+    "timing": [
+     0.1638,
+     0.0025
+    ],
+    "control_frames": [
+     2.03,
+     0.12
+    ]
+   }
+  }
+ },
+ "stage one, 100STYLE transfer": {
+  "windows": {
+   "style_train": 57438,
+   "style_heldout": 6925,
+   "real_train": 383,
+   "real_test": 163
+  },
+  "error": {
+   "linear (no learning)": {
+    "real test people": 0.2696,
+    "100STYLE held-out styles": 0.5652
+   },
+   "100STYLE only": {
+    "real test people": 0.2828,
+    "100STYLE held-out styles": 0.5276
+   },
+   "real only": {
+    "real test people": 0.336,
+    "100STYLE held-out styles": 0.6902
+   },
+   "100STYLE, then real fine-tune": {
+    "real test people": 0.287,
+    "100STYLE held-out styles": 0.6177
+   },
+   "100STYLE, then light real fine-tune": {
+    "real test people": 0.2703,
+    "100STYLE held-out styles": 0.5387
+   }
+  }
+ },
+ "stage two, ToonCrafter": {
+  "people new to stage one": {
+   "cross-dissolve": 8.81,
+   "warp (stage 1)": 10.54,
+   "ToonCrafter guide_linear": 9.2,
+   "ToonCrafter guide_stage1": 10.38,
+   "ToonCrafter guide_stage1_strong": 9.94,
+   "ToonCrafter plain": 9.97,
+   "windows": 3
+  },
+  "people stage one was trained on": {
+   "cross-dissolve": 8.47,
+   "warp (stage 1)": 4.66,
+   "ToonCrafter guide_linear": 8.41,
+   "ToonCrafter guide_stage1": 3.84,
+   "ToonCrafter guide_stage1_strong": 4.16,
+   "ToonCrafter plain": 8.12,
+   "windows": 2
+  }
+ },
+ "Wan 2.1 FLF2V 14B": {
+  "windows": 10,
+  "pose found in every frame": {
+   "pictures only": 9,
+   "with sentence": 6
+  },
+  "windows scored under every condition": 6,
+  "scores": {
+   "straight line": {
+    "joint_error": 0.448,
+    "timing_error": 0.16
+   },
+   "Wan, pictures only": {
+    "joint_error": 0.541,
+    "timing_error": 0.174
+   },
+   "Wan, with sentence": {
+    "joint_error": 0.521,
+    "timing_error": 0.164
+   }
+  },
+  "sentence better than pictures only": {
+   "joint_error": 4,
+   "timing_error": 4
+  }
+ }
+}
