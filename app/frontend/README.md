@@ -42,4 +42,14 @@ python3 -I scripts/generate-art.py public/art   # reads ~/.config/gemini/key
 
 ## Studio
 
-The six studio screens (S1–S6) are still the v11 static mockup in `public/studio/`, linked as `/studio/app.html`. Porting them to React components is the next step.
+The signed-in app is in `src/studio` (drawing engine in `src/studio/draw`). The v11 static mockup it was
+built from stays in `public/studio/`.
+
+```bash
+npm run lint && npm test && npm run build
+node e2e/audit.mjs https://localhost:8443   # whole flow, WCAG and layout on 24 pages
+node e2e/draw.mjs https://localhost:8443    # every drawing tool, measured on the page
+node e2e/demo.mjs https://localhost:8443 demo.mp4   # films the demo video, needs ffmpeg
+```
+
+The browser scripts need a running Cue ([deploy/README.md](../../deploy/README.md)) and Google Chrome.
