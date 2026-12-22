@@ -1,7 +1,7 @@
 # Dataset capture protocol
 
-Status: **draft, not yet approved and not yet used.** No recording and no participant consent
-exists. The design (who, what, how many) is the [scenario catalog](SCENARIO_CATALOG.md). It
+Status: **draft, not yet approved and not followed so far.** The recordings made up to now used a freer
+setup, described in the [dataset card](DATASET_CARD.md). The design (who, what, how many) is the [scenario catalog](SCENARIO_CATALOG.md). It
 changes the submitted proposal in two ways that need the supervisor's approval: 10 x 20 x 3
 instead of 8 x 40 x 2, and full-body side-on scenes instead of seated face, gaze and hand
 motions. This document describes how a session is run so that its files pass through the

@@ -1,6 +1,6 @@
 # Experiment plan — conceptual
 
-No experiment on recorded data has run and no result on real data is reported. A proposed two-stage variant of the method, with a synthetic-data check of its first stage, is described in [POSE_STAGE.md](POSE_STAGE.md). Model, dataset, compute budget, and metric implementations remain unselected.
+This is the plan written before the experiments, kept for reference; what was run and measured is in [FINAL_EVALUATION.md](FINAL_EVALUATION.md). A proposed two-stage variant of the method, with a synthetic-data check of its first stage, is described in [POSE_STAGE.md](POSE_STAGE.md).
 
 ## Research comparison
 
@@ -32,6 +32,6 @@ An em dash means **not measured**, never zero. Create a row per completed, trace
 
 | Experiment | Visual Conditions | Text Conditioning | Additional Conditions | SSIM | LPIPS | Temporal Metric | Text-Motion Metric | Inference Time | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TODO — no run yet | TODO | TODO | TODO | — | — | — | — | — | No results collected |
+| See [FINAL_EVALUATION.md](FINAL_EVALUATION.md) | | | | | | | | | |
 
 See [METRICS.md](METRICS.md). Metric names, aggregation, and thresholds remain provisional until baseline calibration.

@@ -1,9 +1,40 @@
 # Dataset card
 
-Status: **designed, not collected.** Sections marked *planned* describe the approved-pending
-design in the [scenario catalog](SCENARIO_CATALOG.md) and the tested
-[pipeline](PIPELINE.md). Sections marked *observed* are empty until recordings exist; no
-number in this card is a measured dataset statistic.
+Status: **nine people filmed; 104 clips used in the experiments; planned dataset not complete.** Sections marked *planned* describe the
+design in the [scenario catalog](SCENARIO_CATALOG.md) and the tested [pipeline](PIPELINE.md).
+Sections marked *observed* describe what exists on 23 December 2026.
+
+## What exists (observed)
+
+Nine adults were filmed, more than 20 videos each, by the project owner's count; the 640 clips of the
+proposal are not reached yet. All of them signed a consent form, which is kept outside this repository.
+Because compute was limited, only the three shoots below were processed; the other recordings were used
+in no experiment.
+
+| | Pilot 1 | Pilot 2 | Pilot 3 | Total |
+| --- | --- | --- | --- | --- |
+| Filmed | 2 Dec 2026 | 3 Dec 2026 | 3 Dec 2026 | |
+| Clips | 23 | 33 | 48 | 104 |
+| Seconds | 241 | 377 | 517 | 1135 |
+| Labelled by hand | – | 33 | 48 | 81 clips, 256 events |
+| 16-frame pose windows | – | \* | \* | 546 |
+
+\* Windows are cut from pilots 2 and 3 together, and kept only where a body was found in every frame.
+
+- **People in these three shoots:** five or six adults, one of them in pilot 1.
+- **Recording:** phones, partly hand-held, compressed by WhatsApp; most clips are framed above the
+  knee. Ankles and often wrists are therefore missing, and the planned side-on full-body staging and
+  metronome were not used.
+- **Actions:** everyday motions rather than the eleven catalog actions, so the pilots use a draft
+  vocabulary of their own (`scripts/experiments/build_labels.py`).
+- **Labels:** one person labelled every clip; event times were then moved to the pose signal where
+  it shows a clear change (`refine_labels.py`). There is no second annotator and no kappa.
+- **Splits:** pilot 1 by clip ([`PILOT_SPLIT.json`](PILOT_SPLIT.json)); pilots 2 and 3 by person,
+  355 training and 191 test windows, the two test people never trained on.
+- **Not in the repository:** recordings, consent forms, frames, drawings made from them, and labels.
+
+What the pilots can support is described with the results in
+[FINAL_EVALUATION.md](../experiments/FINAL_EVALUATION.md).
 
 ## Motivation
 
@@ -43,7 +74,7 @@ See the [capture protocol](CAPTURE_PROTOCOL.md): full-body side-on wide shot, 10
 FPS, metronome at 75 BPM, one action per beat (two for walking), pseudonymous file names. Collected in three stages
 (S0 about 60 clips, S1 about 220, S2 600).
 
-*Observed:* dates, devices, locations and actual counts: none yet.
+*Observed:* see "What exists".
 
 ## Participants
 
@@ -51,7 +82,8 @@ Recruitment, eligibility and the consent text are in the [consent form draft](CO
 which is not yet approved. Sex is recorded only to balance the split and to report results by
 group. No age, name or contact detail enters any manifest.
 
-*Observed:* none yet.
+*Observed:* nine adults, all with a signed form kept by the project owner. Whether its scopes cover later
+uses beyond the course has to be checked before any such use.
 
 ## Preprocessing (planned, implemented)
 
@@ -74,7 +106,7 @@ per event, the interval in which its signal rises from 10 % to 90 %, as fraction
 window. Signals come from MediaPipe pose landmarks (hip position and height, torso
 inclination, head pitch, arm elevation). A repetition whose measured order contradicts its scenario is dropped, not relabelled.
 
-*Observed:* agreement with two human annotators (target Cohen's kappa 0.7): not yet measured.
+*Observed:* agreement with two human annotators (target Cohen's kappa 0.7) was not measured.
 
 ## Split (planned, implemented)
 

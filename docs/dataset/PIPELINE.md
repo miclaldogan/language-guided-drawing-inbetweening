@@ -5,8 +5,8 @@ backed by tested code in `src/language_guided_drawing_inbetweening/`. Parameters
 [`configs/data/pipeline.v1.yaml`](../../configs/data/pipeline.v1.yaml); the design they serve
 is the [scenario catalog](SCENARIO_CATALOG.md).
 
-**Status: built and tested on synthetic recordings only.** No participant has been recorded
-yet. What the tests establish and what remains open is listed [below](#what-is-and-is-not-verified).
+**Status: tested on synthetic recordings.** The recordings made so far do not follow the catalog, so
+the experiments cut them with their own scripts (`scripts/experiments/`). What the tests establish and what remains open is listed [below](#what-is-and-is-not-verified).
 
 ## Stages
 

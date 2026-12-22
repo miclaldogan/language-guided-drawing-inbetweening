@@ -1,6 +1,8 @@
 # Evaluation metrics — provisional
 
-All metrics below are candidates, not implemented or validated measures. Freeze exact implementations, versions, preprocessing, aggregation, and reporting conventions after the first baseline. No scores or success thresholds are established.
+Used in the [final evaluation](FINAL_EVALUATION.md): PSNR, SSIM and moving-region error (`scripts/evaluation/compare_baselines.py`); joint error, timing error and plan control (`scripts/experiments/train_plan_v2.py`); Chamfer distance between line drawings (`scripts/experiments/tooncrafter_pack.py`); exact order match for sentences (`scripts/evaluation/evaluate_language.py`).
+
+The table below is the original list of candidates. LPIPS, FVD and embedding-based alignment were not implemented.
 
 | Dimension | Candidate measurement | Caveat / decision to resolve |
 | --- | --- | --- |

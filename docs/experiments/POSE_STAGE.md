@@ -96,11 +96,13 @@ Reading:
   the joint error is about five times higher; in the drawn sequences the hop's arc is
   flattened. Order transfers to new combinations more easily than the exact motion does.
 
+Results of the same model on recorded people are in [FINAL_EVALUATION.md](FINAL_EVALUATION.md), section 3; they are much weaker.
+
 ## What this does not show
 
 - Anything about recorded people: landmark noise, hidden far-side limbs, individual ways of
   moving, or motions that are not smooth ramps.
-- Anything about drawings. Stage two does not exist.
+- Anything about drawings.
 - That one deterministic output per plan is enough. Where several motions fit a plan the
   model returns their average; a generative model may be needed later.
 - That region-level progress is the right plan encoding once two actions of one region need
