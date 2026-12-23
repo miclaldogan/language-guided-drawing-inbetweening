@@ -81,3 +81,6 @@ They create made-up accounts, so do not run them on a system people are using.
 Limits per address (sign-ups, wrong passwords) are part of the product. A second run in a row can
 meet them; clear them with
 `cue exec db psql -U postgres -d cue -c 'DELETE FROM rate_limit'`.
+
+If the build stops with "Temporary failure in name resolution", set `CUE_BUILD_NETWORK=host` in
+`deploy/.env` and start again.

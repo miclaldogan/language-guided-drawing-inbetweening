@@ -7,7 +7,7 @@ x-app: &app
   build: &app-build
     context: .
     dockerfile: app/backend/Dockerfile
-    network: host  # only while building: some hosts have no DNS on the bridge network
+    network: ${CUE_BUILD_NETWORK:-default}
   restart: unless-stopped
   security_opt: ["no-new-privileges:true"]
   cap_drop: [ALL]
@@ -108,7 +108,7 @@ services:
     build:
       context: .
       dockerfile: deploy/Dockerfile.web
-      network: host
+      network: ${CUE_BUILD_NETWORK:-default}
     restart: unless-stopped
     environment:
       CUE_SITE_ADDRESS: ${CUE_SITE_ADDRESS:-localhost}
