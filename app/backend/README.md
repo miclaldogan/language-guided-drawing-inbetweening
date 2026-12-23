@@ -1,7 +1,7 @@
 # Cue API
 
-Backend skeleton for the Cue web studio (work package İP2.1): accounts and sessions, keyframe
-uploads, generation jobs, results. It records and reports jobs; generation itself belongs to
+The API and worker of the Cue web studio: accounts and sessions, drawings, plans, generation jobs,
+results. It records and reports jobs; generation itself belongs to
 the GPU worker, which claims queued jobs from the same PostgreSQL table and is `cue_api/worker.py` (ToonCrafter on a GPU machine when one is set, otherwise a CPU flow baseline; neither follows the plan yet).
 
 - FastAPI, PostgreSQL 18 through `psycopg` 3, no ORM. The SQL in `cue_api/queries.py` mirrors
@@ -65,7 +65,8 @@ Password-reset mail is written to `app/backend/outbox/` unless an SMTP host is s
 server shows it at `/__outbox` (this computer only). With `docker compose` installed, `.env.example`
 and `compose.dev.yaml` start the database and API alone (set four random passwords).
 
-`compose.dev.yaml` is a development convenience, not the deployment (no HTTPS).
+`compose.dev.yaml` is a development convenience. The deployment, with HTTPS and every service, is
+[`deploy/up.sh`](../../deploy/README.md).
 
 ## The GPU in-betweener
 
@@ -90,4 +91,3 @@ These are defaults in `cue_api/config.py`, not decisions:
 | Upload size; stored sides | 25 MB, 64 megapixels; scaled to 256 to 4096 px | D-19 (R1) |
 | Active jobs per user | no cap (`0`) | D-07 |
 | Session lifetime | 7 days | – |
-| Plan interpreter | not configured | D-18 |

@@ -1,6 +1,26 @@
-# Language-Guided Drawing Animation Inbetweening
+# Cue: Language-Guided Drawing Inbetweening
 
-A university AI engineering design project exploring language-controlled motion between drawing keyframes. **Status: the data pipeline and the web API are built and tested on synthetic data; no recordings, trained model or experimental results exist yet.**
+Give Cue two pictures and one English sentence. It reads the order of the motion, shows it as a plan
+you can correct, and draws the frames in between as a short animation. A university AI engineering
+design project: a working web studio, and research on whether a written order can steer the motion.
+
+**What works:** the whole studio, from drawing or uploading two pictures to downloading the MP4, over
+HTTPS with one command. **What does not yet:** the plan is stored with each animation but does not
+change the frames; no model that follows it on real motion was achieved. The measured results,
+negative ones included, are in the [final evaluation](docs/experiments/FINAL_EVALUATION.md).
+
+```bash
+deploy/up.sh        # Docker with Compose; then open https://localhost:8443
+```
+
+| To read | Where |
+| --- | --- |
+| Final report, user guide, presentation (Turkish) | [`docs/reports/`](docs/reports/) |
+| Results against the proposal's targets | [FINAL_EVALUATION.md](docs/experiments/FINAL_EVALUATION.md) |
+| Status of all 51 requirements | [ISTER_DURUM_TABLOSU.md](docs/reports/ISTER_DURUM_TABLOSU.md) |
+| Stress, security, surprise-input and accessibility tests | [TEST_RAPORU.md](docs/reports/TEST_RAPORU.md) |
+| Model card, dataset card | [MODEL_CARD.md](docs/MODEL_CARD.md), [DATASET_CARD.md](docs/dataset/DATASET_CARD.md) |
+| Installing on a server, with or without a GPU | [deploy/README.md](deploy/README.md) |
 
 ## Overview
 
@@ -56,21 +76,18 @@ Evaluation
 Web Prototype
 ```
 
-This is a conceptual pipeline. Source-video/person split assignments should be established before fitting preprocessing or stylization components; every derivative inherits its source split.
+This is the research pipeline as planned; the last two steps were reached with untrained models only.
 
-## Dataset Plan
+## Dataset
 
-The planned custom dataset consists of controlled short human-motion recordings and temporally consistent drawing-style conversions. Each real frame will correspond to a drawing frame at the same source timestamp.
+**Nine people were filmed, more than 20 videos each**, on the way to the 640 of the proposal; all signed a
+consent form. Limited compute kept most of it out of the experiments, which use **104 clips of five or
+six people, about 19 minutes**: 81 were labelled by hand (256 events) and cut into 546 pose windows. The [pipeline](docs/dataset/PIPELINE.md) from recordings to
+samples is implemented; samples are split by person.
 
-**Planned design, not collected statistics** (see the [scenario catalog](docs/dataset/SCENARIO_CATALOG.md)):
-
-- 10 participants, 20 scenarios in 10 order pairs, 3 takes each: 600 clips of 10 to 12 seconds.
-- Both scenarios of a pair share their start and end pose and differ only in the order of events.
-- Up to 1,200 samples of 16 frames (3 s at 5 FPS, 512x320), each with photographs, line drawings and a measured motion plan.
-
-The 16 frames of a sample are highly correlated and count as one sample. The split is by person (6 train, 2 validation, 2 test), frozen before any processing, and two order pairs are held out entirely. The [data pipeline](docs/dataset/PIPELINE.md) from recordings to samples is implemented and tested on synthetic clips. Recording starts once the catalog, the [capture protocol](docs/dataset/CAPTURE_PROTOCOL.md) and the [consent form](docs/dataset/CONSENT_FORM_TR.md) are approved.
-
-See the [dataset card](docs/dataset/DATASET_CARD.md) and [source register](docs/dataset/DATA_SOURCES.md).
+Recordings, consent forms, frames, drawings made from them and labels are personal data and are not in this
+repository. See the [dataset card](docs/dataset/DATASET_CARD.md), [scenario catalog](docs/dataset/SCENARIO_CATALOG.md)
+and [source register](docs/dataset/DATA_SOURCES.md).
 
 ## Motion Coverage
 
@@ -84,37 +101,32 @@ Eleven one-way full-body actions in five regions, filmed side-on and combined in
 
 Each pair is a small scene written twice, where the order changes the story: hop then crouch is a hero's landing, crouch then hop is a pounce. Facial expression and gaze are out of scope; at this framing a face is about 30 pixels high.
 
-## Model Direction
+## Models and results in short
 
-The project is investigating pretrained video-generation / video-diffusion architectures, including image-to-video and keyframe-conditioned generation. Adaptation and fine-tuning are preferred over training a large video foundation model from scratch.
+| Question | Answer |
+| --- | --- |
+| Can the sentence be read? | 40 of 41 held-out sentences exactly (97.6 %; target 80 %) |
+| Does a plan steer a pose model? | On synthetic puppets fully. On real people it moves the timing, but the pose is worse than a straight line |
+| Does ToonCrafter follow given poses? | Yes when the poses are right; for new people the predicted poses are not |
+| Does a sentence steer Wan 2.1 (14B)? | Not shown: 4 of 6 windows slightly better, too few to tell from chance |
+| Is a clip made within 5 minutes? | Yes: 105 to 130 s with ToonCrafter on an L4 GPU |
 
-Potential research directions include:
-
-- First/last-frame conditioning.
-- Sparse keyframe conditioning.
-- Natural-language temporal control.
-- Pose conditioning.
-- Facial landmark conditioning.
-- Hand landmark conditioning.
-- Parameter-efficient fine-tuning.
-- Temporally consistent stylization.
-
-No architecture, checkpoint, training framework, or CUDA version has been selected. Candidate selection will consider drawing-domain behavior, conditioning support, compute requirements, and model/data licensing.
-
-## Evaluation
-
-Planned evaluation dimensions are endpoint consistency, perceptual image similarity, temporal consistency, motion continuity, text-motion alignment, character/style preservation, face consistency, hand consistency, inference time, and qualitative user evaluation.
-
-Possible metrics under investigation include SSIM, LPIPS, PSNR where useful, FVD or appropriate video-level metrics, and text-video / text-motion alignment metrics. **Metrics are provisional until baselines are established.** Pixel agreement alone cannot establish that one of several valid motions is correct. See the [metric plan](docs/experiments/METRICS.md) and [experiment plan](docs/experiments/EXPERIMENT_PLAN.md). No scores have been measured.
+Not done: training a LoRA with a plan module, a second annotator, and the user study
+([protocol ready](docs/experiments/USER_STUDY_TR.md)). See the [model card](docs/MODEL_CARD.md).
 
 ## Cue: the web studio
 
 **Cue** is the product built on top of this research: a web animation studio where a signed-in user uploads two keyframe drawings, optionally describes the motion in one English sentence, approves a structured motion plan, and receives a short generated animation (up to 16 frames, MP4 plus frames). Generation is asynchronous: a GPU worker claims jobs from a PostgreSQL-backed queue, so a request is answered immediately and progress is followed from the user's personal library.
 
-Committed capabilities: account creation and login, a personal library (list, status, delete), keyframe upload with validation, an optional English instruction with a reviewed plan, asynchronous generation with status and clear errors, cancellation, MP4 playback and download, and a per-generation record (inputs, plan, model version, seed, duration). Out of scope: training a video model from scratch, long video, video input, password reset, sharing, admin panel, negative prompts.
+Accounts with e-mail verification and two-step sign-in, a drawing studio with pen pressure and layers,
+six picture styles, a personal library, credits, notifications, data export and account deletion.
+Generation uses ToonCrafter when a GPU service is configured and an optical-flow baseline otherwise.
+Payments run in test mode only.
 
 | Area | Where |
 | --- | --- |
+| Studio and public site (React) | [`app/frontend/`](app/frontend/) |
+| GPU service (ToonCrafter) | [`app/gpu/`](app/gpu/) |
 | Six-screen UI design (specification, tokens, previews, Figma hand-off) | [`docs/design/`](docs/design/) |
 | Database schema, migrations, data dictionary, indexes | [`docs/architecture/database-and-diagrams-v2/database/`](docs/architecture/database-and-diagrams-v2/database/) |
 | UML, ER, sequence, state, deployment and AI-pipeline diagrams (English and Turkish) | [`docs/architecture/database-and-diagrams-v2/diagrams/`](docs/architecture/database-and-diagrams-v2/diagrams/) |
@@ -135,7 +147,7 @@ Interactive source: [`docs/design/v10-bordo-herbaryum/index.html`](docs/design/v
 
 ### Engineering diagrams
 
-English PNGs; each has a Turkish version under `diagrams/tr/`, plus `.puml` source, `.svg` and `.pdf` beside it. Index: [`INDEX.md`](docs/architecture/database-and-diagrams-v2/diagrams/INDEX.md). All diagrams are proposals pending approval.
+English PNGs; each has a Turkish version under `diagrams/tr/`, plus `.puml` source, `.svg` and `.pdf` beside it. Index: [`INDEX.md`](docs/architecture/database-and-diagrams-v2/diagrams/INDEX.md). They describe the design of weeks 1 and 2; the ToonCrafter, LoRA and plan module boxes are the proposal, not what was built.
 
 | Diagram | English | Türkçe |
 | --- | --- | --- |
@@ -157,9 +169,10 @@ English PNGs; each has a Turkish version under `diagrams/tr/`, plus `.puml` sour
 | Sequence: cancel, failure, delete | [PNG](docs/architecture/database-and-diagrams-v2/diagrams/sequence/sd-06-cancel-failure-delete.png) | [PNG](docs/architecture/database-and-diagrams-v2/diagrams/tr/sequence/sd-06-cancel-failure-delete.png) |
 | Deployment | [PNG](docs/architecture/database-and-diagrams-v2/diagrams/deployment/dep-01-deployment.png) | [PNG](docs/architecture/database-and-diagrams-v2/diagrams/tr/deployment/dep-01-deployment.png) |
 
-### Chosen stack (proposal) and what is verified
+### Stack
 
-React frontend, FastAPI backend, **PostgreSQL 18** (users, sessions, job queue, motion plan as JSONB, model versions, media metadata), a file store for drawings, frames archive and MP4 behind a `MediaStore` interface, a separate GPU worker, Docker Compose. The AI components (ToonCrafter backbone, LoRA, plan module, English plan interpreter) are research hypotheses and are **not implemented or verified yet**.
+React 19 and Vite, FastAPI, **PostgreSQL 18** (also the job queue), a file store for media, a separate
+worker, Caddy for HTTPS, Docker Compose.
 
 The database design is verified against a disposable PostgreSQL 18 container: constraints and ownership foreign keys, column-level permissions, job state consistency, concurrent workers claiming jobs (`FOR UPDATE SKIP LOCKED`), worker crash and cancellation races, idempotent submission, migrations (up/down/up), a row-level-security proposal, and backup/restore with media reconciliation. 110 tests, run with Docker and `uv` (no system packages needed):
 
@@ -171,42 +184,19 @@ Diagrams are PlantUML sources (`.puml`) with rendered `.svg`/`.png`/`.pdf`; Turk
 
 ## System Architecture
 
-The eventual system is expected to contain a frontend, backend/API, model service, dataset pipeline, training pipeline, evaluation pipeline, database, and experiment tracking. Boundaries and technology choices are provisional; the initial prototype may run locally without separately deployed services.
-
 See [system architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) and the [AI pipeline](docs/architecture/AI_PIPELINE.md).
 
 ## Project Status
 
-Research and data:
-
-- [x] Project definition
-- [x] Initial literature review (project-provided status; bibliography to be recorded)
-- [x] Dataset strategy
-- [x] Scenario catalog, motion plan schema and dataset manifest schemas
-- [x] Data pipeline: ingestion, frames, line art, event timing, windows, split, audit (tested on synthetic clips)
-- [ ] Capture protocol and consent form approved (drafts written)
-- [ ] Pilot dataset (S0)
-- [ ] Pipeline thresholds and landmark signals validated on real recordings
-- [x] Stage-one pose model (plan to pose) with its controlled comparison, checked on synthetic data only ([details](docs/experiments/POSE_STAGE.md))
-- [ ] Baseline model
-- [ ] Language conditioning experiments
-- [ ] Full model integration
-
-Product (Cue web studio):
-
-- [x] Requirements baseline (12 functional, 7 non-functional) and six-screen flow
-- [x] UI design specification (six screens, tokens, component spec; design studies v1-v10)
-- [x] Database design: PostgreSQL schema, migrations, data dictionary, indexes (verified, 110 tests)
-- [x] Engineering diagrams: use case, architecture, three activity flows, AI pipeline, job state machine, ER, seven sequence diagrams, deployment
-- [x] Week 2 technology stack table
-- [ ] Clickable Figma prototype (six screens)
-- [x] Backend skeleton: migrations, authentication, uploads, job endpoints, Swagger (48 tests against PostgreSQL 18)
-- [ ] Frontend connected to the API, GPU worker, plan interpreter, end-to-end MVP
-- [ ] Web prototype
-- [ ] Deployment (Docker Compose, HTTPS, logging)
-- [ ] Final evaluation
-
-The capture protocol and consent form included here are drafts awaiting approval and pilot validation. The literature-review status follows the supplied project brief and is not a claim that this repository contains a verified literature review.
+- [x] Studio, API, worker, database, one-command HTTPS deployment
+- [x] Pilot data, person-disjoint split, baselines, controlled plan experiment on real recordings
+- [x] Stress, security, surprise-input, crash and accessibility tests
+- [x] Final report, user guide, presentation
+- [ ] A model that follows the plan (research goal, not reached)
+- [ ] The full dataset and a second annotator
+- [ ] User study with at least ten people
+- [ ] Clickable Figma prototype (an HTML prototype exists)
+- [ ] Trials with real Google, GitHub and SMS accounts, and with a pen tablet
 
 ## Repository Structure
 
@@ -230,8 +220,9 @@ The capture protocol and consent form included here are drafts awaiting approval
 │       ├── inference/
 │       ├── evaluation/
 │       └── utils/
-├── app/                          # backend/, frontend/
-├── scripts/                      # data/, training/, evaluation/, inference/
+├── app/                          # backend/, frontend/, gpu/
+├── compose.yaml, deploy/         # One-command deployment
+├── scripts/                      # data/, training/, evaluation/, experiments/
 ├── notebooks/                    # 01-data-exploration/, 02-baselines/, 03-experiments/
 ├── tests/
 ├── docs/                         # Scope, roadmap, architecture, dataset, experiments
@@ -240,7 +231,7 @@ The capture protocol and consent form included here are drafts awaiting approval
 └── .github/                      # CI and issue templates
 ```
 
-The requested source responsibilities live under a project-specific Python namespace inside `src/`, avoiding generic top-level imports such as `data` or `models`. Directories whose work has not started (`models/`, `training/`, `inference/`, `evaluation/`) hold placeholders, not fabricated implementations.
+The requested source responsibilities live under a project-specific Python namespace inside `src/`, avoiding generic top-level imports such as `data` or `models`. `scripts/experiments/` holds the experiments on real recordings; they need local data that is not published.
 
 See the [initial task backlog](docs/BACKLOG.md) for research and implementation acceptance criteria.
 
@@ -258,7 +249,7 @@ ruff format --check .
 pytest
 ```
 
-Optional extras: `landmarks` (MediaPipe, for event timing on real footage), `train` (PyTorch, for the stage-one pose model; CPU is enough) and `flow` (PyTorch and torchvision, for RAFT optical flow). The API is a separate package with its own tests; see [`app/backend/README.md`](app/backend/README.md). No training framework, checkpoint or CUDA version has been selected yet; `requirements/training.txt` is still a placeholder.
+Optional extras: `landmarks` (MediaPipe, for event timing on real footage), `train` (PyTorch, for the stage-one pose model; CPU is enough) and `flow` (PyTorch and torchvision, for RAFT optical flow). The API is a separate package with its own tests; see [`app/backend/README.md`](app/backend/README.md). For development with live reload, use `app/backend/dev/run_local.sh`.
 
 ## Data and Licensing
 
@@ -273,7 +264,3 @@ No blanket dataset license is assigned. The source-code license is also undecide
 ## Academic Context
 
 This repository belongs to a university Artificial Intelligence / Engineering Design course project and may later evolve into a research project. It makes no publication claims. The [scope](docs/PROJECT_SCOPE.md) and [10-week roadmap](docs/ROADMAP.md) distinguish the initial course deliverable from longer-term research targets.
-
-## Status
-
-The repository contains the research foundation, the Cue product design, a tested database design, the data pipeline and the API skeleton. The pipeline and the API are exercised only with synthetic data. No recordings, trained model, GPU worker or connected frontend exist yet. Progress is tracked in the [backlog](docs/BACKLOG.md) and the [roadmap](docs/ROADMAP.md).

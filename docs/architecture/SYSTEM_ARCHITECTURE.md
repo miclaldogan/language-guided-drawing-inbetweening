@@ -1,38 +1,40 @@
-# System architecture — provisional
-
-This document describes proposed responsibilities, not deployed services or finalized technologies.
+# System architecture
 
 ```mermaid
-flowchart TD
-    UI[Frontend] --> API[Backend / API]
-    API --> MS[Model Service]
-    API --> DB[(Database: metadata and job state)]
-    MS --> STORE[Controlled artifact storage]
-    DATA[Dataset Pipeline] --> STORE
-    STORE --> TRAIN[Training Pipeline]
-    TRAIN --> EVAL[Evaluation Pipeline]
-    EVAL --> TRACK[Experiment Tracking]
-    TRAIN --> TRACK
-    TRAIN -. reviewed model artifact .-> MS
+flowchart LR
+    U[Browser] -- HTTPS --> W[Caddy: site, headers, proxy]
+    W --> A[API: FastAPI]
+    A --> D[(PostgreSQL 18: accounts, plans, job queue)]
+    A --> M[(Media volume: drawings, frames, MP4)]
+    K[Worker] -- claims jobs --> D
+    K --> M
+    K -. when configured .-> G[GPU service: ToonCrafter]
+    H[Maintenance] --> D
+    H --> M
 ```
 
-| Component | Proposed responsibility | Decision pending |
+| Part | Responsibility | Code |
 | --- | --- | --- |
-| Frontend | Upload two drawings, describe motion, inspect outputs and errors | Framework and mockups |
-| Backend/API | Validate requests, manage job status and access, return artifact references | API framework, sync/async job design, authentication |
-| Model service | Load an approved model and generate constrained-duration sequences | Model interface, hardware, process boundary |
-| Dataset pipeline | Ingest, extract, stylize, align, annotate, quality-check, split | Tools, pairing checks, metadata schema |
-| Training pipeline | Adapt selected pretrained models and record configurations | Framework, adaptation method, compute budget |
-| Evaluation pipeline | Apply frozen protocols and produce comparable reports | Metrics and human evaluation rubric |
-| Database | Store metadata, provenance, job state, and artifact references | Database engine and schema |
-| Experiment tracking | Record configurations, versions, seeds, timing, metrics, artifact references | Local format or tracking service |
+| Web | HTTPS, security headers, the built studio, proxy to the API | `deploy/Caddyfile`, `app/frontend/` |
+| API | Accounts, validation, plans, jobs, results. Never generates anything itself | `app/backend/cue_api/` |
+| Worker | Claims a queued job (`FOR UPDATE SKIP LOCKED`), makes 16 frames and the MP4, records model, seed and time | `cue_api/worker.py` |
+| GPU service | ToonCrafter behind a token, on any 24 GB machine; optional | `app/gpu/` |
+| Maintenance | Closes jobs whose worker died and returns their credits; erases expired data | `cue_api/maintenance.py` |
+| Database | Metadata, job state and the queue; one role per service, least privilege | [migrations](database-and-diagrams-v2/database/migrations/) |
 
-Keep videos, frames, and weights in controlled file/artifact storage; the database should hold references rather than large binary payloads. Start locally; these boundaries may initially share a process or machine. No queue, cloud vendor, database engine, frontend framework, or tracking vendor is required by this skeleton.
+## Life of a request
 
-## Proposed request lifecycle
+Two pictures are decoded and re-encoded on upload. The sentence becomes a plan, which the user
+approves. A submission carries an idempotency key, so a repeated click makes one job. The API answers
+at once (202) and the page follows the state: queued, running, done, failed or cancelled. If the GPU
+service fails, the worker uses the optical-flow baseline and records that.
 
-Submit start/end drawings and motion text → validate format, dimensions, limits, and instruction → create job metadata → run inference → validate output → expose authorized output and status. Duration/FPS controls and job contracts remain TODO. Failures should preserve actionable diagnostics without logging private images, instructions, credentials, or participant identifiers by default.
+## Decisions
 
-## Review requirements
+- **PostgreSQL as the queue**, no separate broker: a job, its credits and its state change in one transaction.
+- **Generation outside the API process**, so slow or crashing models never block the site.
+- **The plan is stored but not executed.** No model tried so far follows it on real motion
+  ([evaluation](../experiments/FINAL_EVALUATION.md)); the interface says so.
 
-Define upload limits, supported formats, timeout/cancellation behavior, GPU concurrency, artifact retention/deletion, access controls, and model provenance before deployment. Capture consent and dataset access rules apply independently of application access. See [scope](../PROJECT_SCOPE.md) and [AI pipeline](AI_PIPELINE.md).
+The design-stage diagrams are in [database-and-diagrams-v2](database-and-diagrams-v2/README.md); the
+research pipeline is in [AI_PIPELINE.md](AI_PIPELINE.md).
