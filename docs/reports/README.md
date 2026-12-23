@@ -1,10 +1,16 @@
 # Reports
 
-Reserve this directory for reviewed course progress reports, pilot summaries, experiment analyses, and the final evaluation. No reports or empirical results exist yet.
+| File | What it is |
+| --- | --- |
+| `Cue_Final_Raporu.docx` / `.pdf` | Final report (Turkish) |
+| `Cue_Kullanici_Kilavuzu.docx` / `.pdf` | User guide (Turkish) |
+| `Cue_Final_Sunumu.pptx` | Final presentation with speaker notes (Turkish) |
+| [`TEST_RAPORU.md`](TEST_RAPORU.md) | Stress, crash, security, surprise-input and accessibility tests; raw load test in `stress.json` |
+| [`ISTER_DURUM_TABLOSU.md`](ISTER_DURUM_TABLOSU.md) | Status and evidence for all 51 requirements |
+| `Cue_Veritabani_Diyagramlar_Mockuplar_Raporu.docx` / `.pdf` | Week 2: database, diagrams and mockups; its 33 screenshots are in `ekran-goruntuleri/` |
 
-Each report should identify its question, date, author, code commit, model/config/data/split revisions, protocol, measured evidence, exclusions, limitations, and next decision. Link approved artifact locations rather than committing media, weights, raw logs, private subject details, or tracking exports. The final report should distinguish validation-driven choices from held-out test results.
+The report and the guide are written in `kaynak/` and built with `python docs/reports/kaynak/build.py`. The demo
+video is not kept in Git; `app/frontend/e2e/demo.mjs` films it again from a running Cue, with made-up drawings.
 
-## Contents
-
-- `Cue_Veritabani_Diyagramlar_Mockuplar_Raporu.docx` / `.pdf`: database design, system diagrams and interface mockups. Section 5 covers the redesigned interface (the React site and the S1–S6 studio screens with all their states) in 24 figures.
-- `ekran-goruntuleri/`: the 33 source screenshots for section 5. Desktop shots are 2880 px wide (1440 px at 2×) and phone shots 1170 px wide (390 px at 3×).
+Experiment results are in [`../experiments/`](../experiments/). Reports hold no recordings, faces or
+names of participants.

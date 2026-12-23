@@ -91,6 +91,7 @@ secrets/
 !docs/design/v11-cue-sheet/assets/*.webp
 !docs/design/v11-cue-sheet/assets/*.webm
 !docs/reports/ekran-goruntuleri/*.png
+!docs/reports/kaynak/sekil/*.png
 !docs/reports/ekran-goruntuleri/*.jpg
 !app/frontend/public/art/*.webp
 !app/frontend/public/archive/*.jpg
